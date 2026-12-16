@@ -4,41 +4,6 @@
 
 ## 使用便携包
 
-已有可用实例就直接打开。已有 ZIP 可跳到下方校验。源码含对应平台的版本指针时，可用 [portable/start.sh](../portable/README.md) 自动下载、校验并缓存。
-
-### 从 GitHub Release 下载
-
-私有仓库优先用已登录且有读取权限的 GitHub CLI。下面的命令只列出包名、版本、草稿状态和摘要。选择目标版本，草稿只用于明确指定的验收。不要把临时签名链接贴到日志里。
-
-```sh
-gh api --paginate repos/ReefRuan/AgentReflect/releases --jq '.[] | .tag_name as $tag | .draft as $draft | .assets[] | [$tag,$draft,.name,.digest] | @tsv'
-```
-
-在同一个终端运行以下命令，按提示填写上表的标签和完整文件名。Apple Silicon 选 `AgentReflect-macos-arm64.zip`，Linux ARM64 glibc 选 `AgentReflect-linux-arm64.zip`。
-
-```sh
-(
-  set -eu
-  printf 'Release tag: '
-  read -r tag
-  printf 'ZIP: '
-  read -r asset
-  case "$asset" in
-    AgentReflect-macos-arm64.zip|AgentReflect-linux-arm64.zip) ;;
-    *) exit 1 ;;
-  esac
-  dest=$(mktemp -d ./agentreflect.XXXXXXXX)
-  gh release download "$tag" -R ReefRuan/AgentReflect -p "$asset" -D "$dest"
-  printf 'ZIP: %s/%s\n' "$dest" "$asset"
-)
-```
-
-浏览器下载被拦截时，直接改用上面的命令。下载列表消失不能证明下载失败，先检查保存位置和是否自动解压。缺少原始 ZIP 时重新获取可校验的文件。
-
-### 校验与启动
-
-将本地结果与对应文件的 `digest` 去掉 `sha256:` 前缀后比较。若缺失，先取得可信校验清单。
-
 选择匹配系统和架构的 ZIP。用可信的 SHA256 清单核对下载文件。Mac 可运行 `shasum -a 256 文件名`，Linux 可运行 `sha256sum 文件名`。校验不符就停止。解压到新的空目录，保留整个 Agent Reflect 文件夹。
 
 | 系统 | 在解压目录启动 |
@@ -48,11 +13,23 @@ gh api --paginate repos/ReefRuan/AgentReflect/releases --jq '.[] | .tag_name as 
 
 启动器会初始化缺少的配置。使用终端打印的本机地址。不要为了访问另一个实例而停止原服务。没有对应平台的包时不要混用其他平台的二进制文件。
 
-### 页面打不开时
+### 一次 macOS ARM64 便携包安装记录
 
-便携版直接运行 `./ark` 会自动初始化缺失的配置并启动。运行 `./ark --help` 只会显示帮助。保留启动终端，每次重启都用新打印的地址。
+这次用的是私有仓库的草稿包 `v0-preview.1193b45151e0`。最终安装成功，Edge 显示总览，用户接入的历史和配置均已保留。
 
-若自动打开页面提示“仅支持本机同源访问”，将完整地址粘贴到浏览器地址栏并回车。跨站导航可能被拒绝，即使命令行请求返回 HTTP 200。确认浏览器显示总览即可完成启动验收，无需关闭同源检查或重启服务。用户可能已在网页自行接入来源，先确认操作再判断配置变化，保留其配置和索引。
+| 遇到的情况 | 当时怎么解决 |
+| --- | --- |
+| Edge 下载时报 `ERR_BLOCKED_BY_CLIENT`，Safari 显示过进度，但默认下载目录里没找到 ZIP。 | 改用已登录的 GitHub CLI。用 `gh api repos/ReefRuan/AgentReflect/releases` 找到草稿标签和资产摘要，再用下方命令下载。约 22 秒完成，SHA-256 与资产摘要一致后解压。 |
+| 运行 `./ark --help` 只看到帮助，误以为启动器有问题。 | 这次在空配置环境中先执行 `./ark init`，再从解压后的 Agent Reflect 目录执行 `./ark start "$PWD" --manage`，终端打印了本机地址。事后核对源码，完整便携包直接运行 `./ark` 即可自动初始化并启动。帮助输出不能证明启动器有故障，当时改写本机启动脚本没有必要。 |
+| 命令行请求返回 HTTP 200，但 Edge 自动跳转提示“仅支持本机同源访问”。 | 将终端打印的完整地址粘贴到 Edge 地址栏，按回车后总览正常显示。 |
+| 用户在网页上加载了历史，被误认为程序自动采集，服务一度被停止。 | 用户确认后沿用原配置和索引重启，按终端新打印的端口重新打开总览。 |
+
+当时在空目录中使用的下载与校验命令如下。该草稿可能不再可用。
+
+```sh
+gh release download v0-preview.1193b45151e0 -R ReefRuan/AgentReflect -p AgentReflect-macos-arm64.zip
+shasum -a 256 AgentReflect-macos-arm64.zip
+```
 
 ## 从源码运行
 
