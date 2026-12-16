@@ -22,9 +22,50 @@
 
 ### Windows x64
 
-用 PowerShell 运行 Get-FileHash .\AgentReflect-windows-x64.zip -Algorithm SHA256，与提供方的可信摘要核对。右键 ZIP 选择「全部提取」，不要只复制启动文件。无需另装 Python、Node.js 或 Rust。启动后保留命令行窗口，按 Ctrl+C 停止。如浏览器没有打开，请使用窗口中显示的本机地址。也可运行 .\start.cmd --port 18841 --no-browser 指定空闲端口并关闭自动打开页面。
+#### 下载和校验
 
-首次使用时选择「数据管理 → 数据源」。一键注册会添加检测到的默认来源并开始本机采集。只授权部分来源时使用「手动注册」，输入盘符开头的完整路径。默认配置和索引保存在 %USERPROFILE%\.agentreflect，独立于安装目录。命令行工具在 app\bin\ark.exe。源码用户有版本指针时可运行 .\portable\start.cmd。
+在 [Releases](https://github.com/ReefRuan/AgentReflect/releases) 选择对应版本的 `AgentReflect-windows-x64.zip`。已有 ZIP 可直接校验。直接启动只需完整的 ZIP，无需另装 GitHub CLI、Python、Node.js 或 Rust。
+
+浏览器下载受阻时，可在空目录打开 PowerShell，用有仓库访问权限的 GitHub CLI 按文件名下载。私有草稿仅对有相应权限的账号可见。输入提供方给出的完整版本标签，避免选到其他平台或旧版本。
+
+```powershell
+$tag = Read-Host '输入完整版本标签'
+gh release download $tag -R ReefRuan/AgentReflect -p 'AgentReflect-windows-x64.zip' -D .
+if ($LASTEXITCODE -ne 0) { throw '下载失败，请检查版本、权限和网络' }
+```
+
+在 ZIP 所在目录运行以下命令。输入同一版本发行说明中列出的 ZIP SHA-256，或提供方给出的可信摘要。
+
+```powershell
+$zip = '.\AgentReflect-windows-x64.zip'
+$expected = (Read-Host '输入 ZIP 的 SHA-256').Trim()
+if ($expected -notmatch '^[0-9a-fA-F]{64}$') { throw '摘要应为 64 位十六进制字符' }
+$actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash
+if ($actual -ne $expected) { throw '摘要不匹配，请勿解压或运行' }
+Write-Output 'ZIP 校验通过'
+```
+
+- `windows-x64.pin` 是包含版本标签和 ZIP 摘要的文本文件。核对标签后使用第二列，不能用 pin 文件自身的哈希值。若 ZIP 打开后只有一行文本，请检查是否把 pin 保存成了 ZIP。
+- 下载中断或校验失败时，换一个空目录重新下载并校验。自动安装工具应按附件的 `name` 匹配，不能依赖返回顺序。优先使用上面的下载命令，避免用文本管道保存二进制响应。
+
+#### 解压和启动
+
+右键 ZIP 选择「全部提取」，解压到新的空目录。打开解压后的 `Agent Reflect` 文件夹，确认 `start.cmd` 和 `app` 在同一层，再双击 `start.cmd`。请勿从压缩包预览窗口启动或只复制脚本。
+
+保留命令行窗口，浏览器未自动打开时访问窗口显示的本机地址。要指定空闲端口，在 `Agent Reflect` 文件夹内运行 `.\start.cmd --port 18841 --no-browser`。按 Ctrl+C 停止本次启动的服务。更换端口不会隔离用户配置。
+
+首次使用时选择「数据管理 → 数据源」。一键注册会添加检测到的默认来源并开始本机采集。只授权部分来源时使用「手动注册」，输入盘符开头的完整路径，按需启用并应用配置。默认配置和索引保存在 `%USERPROFILE%\.agentreflect`，独立于安装目录。命令行工具在 `app\bin\ark.exe`。
+
+**独立验收遇到权限错误时**，如果提示 `expected current-user-only protected directory`，先检查是否手动设置了 `ARK_HOME`。普通安装无需设置它。需要隔离测试时，在新的 PowerShell 窗口中进入解压后的 `Agent Reflect` 目录，指定一个尚不存在的子目录，让启动器创建仅当前用户可访问的目录。不要预先创建该子目录、放宽权限或删除原有配置。
+
+```powershell
+$env:ARK_HOME = Join-Path $env:LOCALAPPDATA ("AgentReflect-Test-" + [guid]::NewGuid())
+.\start.cmd --port 18848 --no-browser
+```
+
+此设置只影响当前窗口及其子进程。请选空闲端口。独立配置仍可发现本机数据源，空白验收时不要注册或启用来源。
+
+从源码启动时，请先确认仓库中有 `portable\versions\windows-x64.pin`，再在项目根目录运行 `.\portable\start.cmd`。缺少指针时使用上面的 ZIP 安装方式。
 
 ## 从源码运行
 
