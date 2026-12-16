@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 import subprocess
 
 from master_source import DEFAULT_MASTER
+from local_storage import native_env
 from sources import unsigned
 
 
@@ -77,7 +78,7 @@ class RustIndex:
                 result = subprocess.run(
                     [self.binary, "--db", db, "--codex-index", projection],
                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                    check=True, timeout=10, env={"TMPDIR": scratch},
+                    check=True, timeout=10, env={**native_env(), "TMPDIR": scratch, "TEMP": scratch, "TMP": scratch},
                 )
             response = json.loads(result.stdout)
         except (OSError, subprocess.SubprocessError, ValueError, RecursionError):

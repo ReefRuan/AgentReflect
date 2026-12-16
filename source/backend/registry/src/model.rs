@@ -62,6 +62,11 @@ pub fn identifier(value: &str) -> Result<()> {
 }
 
 fn absolute(path: &Path) -> Result<()> {
+    #[cfg(windows)]
+    if !matches!(path.components().next(),Some(std::path::Component::Prefix(p)) if matches!(p.kind(),std::path::Prefix::Disk(_)))
+    {
+        return Err("expected local drive path".into());
+    }
     if !path.is_absolute()
         || path.parent().is_none()
         || path
@@ -78,23 +83,40 @@ fn absolute(path: &Path) -> Result<()> {
 
 pub fn defaults(home: &Path) -> Vec<Source> {
     use Adapter::*;
+    #[cfg(windows)]
+    let support = env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.join("AppData/Roaming"));
+    #[cfg(not(windows))]
+    let support = home.join("Library/Application Support");
     let resolve = |key: &str, suffix: &str| {
         env::var_os(key)
             .map(PathBuf::from)
             .unwrap_or_else(|| home.join(suffix))
     };
     [
-        ("codex",Codex,resolve("CODEX_HOME",".codex")),
-        ("dsh",Dsh,resolve("DSH_HOME",".dsh")),
-        ("cursor",Cursor,resolve("CURSOR_HOME",".cursor")),
-        ("workbuddy",Workbuddy,home.join(".workbuddy")),
-        ("kimi",Kimi,home.join(".kimi-code")),
-    ].into_iter().map(|(id,adapter,path)|Source{
-        id:id.into(),adapter,path,enabled:true,
-        cursor_db:(adapter==Cursor).then(||resolve("CURSOR_STATE_DB","Library/Application Support/Cursor/User/globalStorage/state.vscdb")),
-        kimi_desktop:(adapter==Kimi).then(||home.join("Library/Application Support/kimi-desktop/daimon-share/daimon/runtime/kimi-code/home")),
-        kimi_legacy:(adapter==Kimi).then(||home.join(".kimi")),
-    }).collect()
+        ("codex", Codex, resolve("CODEX_HOME", ".codex")),
+        ("dsh", Dsh, resolve("DSH_HOME", ".dsh")),
+        ("cursor", Cursor, resolve("CURSOR_HOME", ".cursor")),
+        ("workbuddy", Workbuddy, home.join(".workbuddy")),
+        ("kimi", Kimi, home.join(".kimi-code")),
+    ]
+    .into_iter()
+    .map(|(id, adapter, path)| Source {
+        id: id.into(),
+        adapter,
+        path,
+        enabled: true,
+        cursor_db: (adapter == Cursor).then(|| {
+            env::var_os("CURSOR_STATE_DB")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| support.join("Cursor/User/globalStorage/state.vscdb"))
+        }),
+        kimi_desktop: (adapter == Kimi)
+            .then(|| support.join("kimi-desktop/daimon-share/daimon/runtime/kimi-code/home")),
+        kimi_legacy: (adapter == Kimi).then(|| home.join(".kimi")),
+    })
+    .collect()
 }
 
 impl Source {
@@ -224,7 +246,7 @@ mod tests {
         let mut task: Task = serde_json::from_value(registration).unwrap();
         let mut config = Config::empty();
         config.add(
-            defaults(Path::new("/fixture"))
+            defaults(&std::env::temp_dir().join("fixture"))
                 .into_iter()
                 .find(|s| s.id == "workbuddy")
                 .unwrap(),

@@ -5,7 +5,7 @@ mod timeline;
 mod usage;
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
-use std::{env, fs, io, os::unix::fs::PermissionsExt, path::Path, time::Duration};
+use std::{env, fs, io, path::Path, time::Duration};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -22,8 +22,12 @@ fn init(path: &Path) -> Result<Value> {
     if path.try_exists()? || path.is_symlink() {
         return Err("init requires a new database".into());
     }
+    #[cfg(unix)]
     use std::os::unix::fs::DirBuilderExt;
     let parent = path.parent().ok_or("missing database directory")?;
+    #[cfg(windows)]
+    win_local::private_dir(parent)?;
+    #[cfg(unix)]
     fs::DirBuilder::new()
         .recursive(true)
         .mode(0o700)
@@ -32,6 +36,9 @@ fn init(path: &Path) -> Result<Value> {
         .duration_since(std::time::UNIX_EPOCH)?
         .as_nanos();
     let folder = parent.join(format!(".agentreflect-init-{}-{nonce}", std::process::id()));
+    #[cfg(windows)]
+    win_local::create_dir(&folder)?;
+    #[cfg(unix)]
     fs::DirBuilder::new().mode(0o700).create(&folder)?;
     let stage = StagingDirectory(folder);
     let temporary = stage.0.join("core.sqlite");
@@ -63,7 +70,18 @@ fn init(path: &Path) -> Result<Value> {
 
 fn open(path: &Path, write: bool) -> Result<Connection> {
     let meta = fs::symlink_metadata(path)?;
-    if !meta.is_file() || meta.permissions().mode() & 0o077 != 0 {
+    #[cfg(unix)]
+    let private = {
+        use std::os::unix::fs::PermissionsExt;
+        meta.permissions().mode() & 0o077 == 0
+    };
+    #[cfg(windows)]
+    let private = {
+        win_local::require_private(path.parent().ok_or("missing parent")?)?;
+        win_local::plain(path)?;
+        win_local::info(&fs::File::open(path)?)?.nNumberOfLinks == 1
+    };
+    if !meta.is_file() || !private {
         return Err("expected private core file".into());
     }
     let flags = if write {
@@ -87,6 +105,18 @@ fn open(path: &Path, write: bool) -> Result<Connection> {
         return Err("unsupported core schema".into());
     }
     Ok(db)
+}
+
+fn source_handle() -> io::Result<fs::File> {
+    #[cfg(unix)]
+    {
+        fs::File::open("/dev/stdin")
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsHandle;
+        Ok(io::stdin().as_handle().try_clone_to_owned()?.into())
+    }
 }
 
 fn run() -> Result<Value> {
@@ -116,6 +146,16 @@ fn run() -> Result<Value> {
 }
 
 fn main() {
+    // Decode only the file handle supplied by the gateway, never a URL or path.
+    #[cfg(windows)]
+    if env::args().skip(1).eq(["decode-zstd"]) {
+        let result =
+            source_handle().and_then(|file| zstd::stream::copy_decode(file, io::stdout().lock()));
+        if result.is_err() {
+            std::process::exit(1);
+        }
+        return;
+    }
     let result = run().and_then(|data| {
         let mut response = json!({"version":1});
         if let Some(snapshot) = data.get("snapshot").filter(|v| v.is_string()) {

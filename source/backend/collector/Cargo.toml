@@ -33,3 +33,6 @@ required-features = ["tools"]
 name = "agentreflect-transform"
 path = "src/bin/transform/main.rs"
 required-features = ["tools"]
+
+[target.'cfg(windows)'.dependencies]
+win_local = { package = "agentreflect-windows-local", path = "../windows-local" }

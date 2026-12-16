@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import shutil
 from pathlib import Path
 
 from dataset_service import digest
@@ -106,9 +107,20 @@ def external_table(request, recipe):
         ).encode()
         # The same declarative transformation code as the official UI, with no
         # network client, command arguments or executable plugins from config.
+        env = {"PATH": os.environ.get("PATH", "")}
+        flags = []
+        node = "node"
+        if os.name == "nt":
+            # Windows crypto initialization requires SystemRoot. Node 20 needs
+            # an explicit ESM default for the renderer imported from recipe.mjs.
+            env["SystemRoot"] = os.environ["SystemRoot"]
+            flags.append("--experimental-default-type=module")
+            node = shutil.which("node.exe", path=env["PATH"])
+            if not node:
+                raise FileNotFoundError("Node.js is required for configured boards")
         output = subprocess.run(
             [
-                "node",
+                node, *flags,
                 "--max-old-space-size=160",
                 Path(__file__).with_name("recipe.mjs"),
             ],
@@ -116,7 +128,7 @@ def external_table(request, recipe):
             capture_output=True,
             timeout=10,
             check=True,
-            env={"PATH": os.environ.get("PATH", "")},
+            env=env,
         )
         table = json.loads(output.stdout)
         return (

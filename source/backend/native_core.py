@@ -4,7 +4,9 @@ import json
 import subprocess
 from pathlib import Path
 
-BINARY = Path(__file__).parent / "collector/target/release/agentreflect-core"
+from local_storage import native_program, native_env
+
+BINARY = native_program("collector", "agentreflect-core")
 
 
 class NativeCore:
@@ -23,7 +25,7 @@ class NativeCore:
                 capture_output=True,
                 timeout=15,
                 check=True,
-                env={},
+                env=native_env(),
             )
             envelope = json.loads(output.stdout)
             if envelope["version"] != 1 or not isinstance(envelope["data"], dict):

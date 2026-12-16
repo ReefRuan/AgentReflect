@@ -3,6 +3,7 @@
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
+from local_storage import client_path
 
 from catalog import ReadBudget, SourceUnavailable, records
 from session_messages import MAX_MESSAGES, MAX_TEXT_CHARS
@@ -18,7 +19,7 @@ def dsh_messages(catalog, root, session, *, scan_bytes=256 * 1024 * 1024):
             if (
                 row["agent"] != "dsh"
                 or not row["cwd"]
-                or Path(row["cwd"]) != Path(root)
+                or client_path(row["cwd"]) != client_path(root)
             ):
                 continue
             native = row["nativeId"] or row["key"]

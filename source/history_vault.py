@@ -1,7 +1,8 @@
 """Private local snapshots. The browser receives counts, never names, keys or messages."""
 import argparse
 from collections import Counter
-from contextlib import closing, contextmanager
+from contextlib import closing
+from local_storage import exclusive, is_link, windows_private
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -27,6 +28,8 @@ def digest(data):
 
 
 def private(folder):
+    if os.name == "nt":
+        return windows_private(folder)
     if os.name != "posix":
         raise OSError("Vault requires POSIX private storage and locking")
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -47,7 +50,7 @@ def atomic(path, data):
 def reader(path):
     # Never use immutable mode when live records may still be in the WAL.
     wal = path.with_name(path.name + "-wal")
-    if path.is_symlink() or wal.is_symlink() or path.with_name(path.name+"-shm").is_symlink():
+    if is_link(path) or is_link(wal) or is_link(path.with_name(path.name+"-shm")):
         raise ValueError("unsafe source")
     opts = "?mode=ro" if wal.exists() else "?mode=ro&immutable=1"
     db = sqlite3.connect(path.absolute().as_uri()+opts, uri=True, timeout=2)
@@ -84,10 +87,10 @@ def regular_files(base, accept):
     def fail(error):
         raise error
     for folder, dirs, files in os.walk(base, onerror=fail):
-        dirs[:] = [d for d in dirs if not (Path(folder)/d).is_symlink()]
+        dirs[:] = [d for d in dirs if not is_link(Path(folder)/d)]
         for name in files:
             path = Path(folder)/name
-            if accept(path.relative_to(base)) and not path.is_symlink() and path.is_file():
+            if accept(path.relative_to(base)) and not is_link(path) and path.is_file():
                 yield path
 
 
@@ -118,7 +121,7 @@ def identities(db):
 
 
 def discover(agent, group, base):
-    if base.is_symlink() or not (base.is_file() if group=="ide" else base.is_dir()):
+    if is_link(base) or not (base.is_file() if group=="ide" else base.is_dir()):
         return None
     if group=="ide":
         with closing(reader(base)) as db:
@@ -157,7 +160,7 @@ def archive_file(path, blocks):
             target = blocks/key
             if not target.exists():
                 atomic(target, chunk)
-            elif target.is_symlink() or digest(target.read_bytes())!=key:
+            elif is_link(target) or digest(target.read_bytes())!=key:
                 raise ValueError("damaged object")
             size += len(chunk)
             hashes.append(key)
@@ -258,12 +261,8 @@ class Vault:
         self.locations = locations or roots()
         self.blocks = private(self.home/"objects")
 
-    @contextmanager
     def locked(self):
-        import fcntl  # Read-only history adapters also run without Unix locking.
-        with (self.home/"lock").open("a") as f:
-            fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            yield
+        return exclusive(self.home/"lock", blocking=False)
 
     def directory(self,agent):
         if agent not in AGENTS:
@@ -355,7 +354,7 @@ class Vault:
                     target.parent.mkdir(parents=True,exist_ok=True)
                     with target.open("xb") as f:
                         for key in item["chunks"]:
-                            if not BLOCK.fullmatch(key) or (self.blocks/key).is_symlink():
+                            if not BLOCK.fullmatch(key) or is_link(self.blocks/key):
                                 raise ValueError("object")
                             chunk=(self.blocks/key).read_bytes()
                             if digest(chunk)!=key:

@@ -13,11 +13,10 @@ def local_source(args):
     from apollo_server import load_boards
     from codex_index import DEFAULT_MASTER, PYTHON_INDEX, RustIndex
     from dataset_service import load_definitions
-    from library import default_path
     from reflection.policy import Policy
 
     return SimpleNamespace(
-        reflection_policy=Policy(default_path() / "reflection-sharing.json"),
+        reflection_policy=Policy.default(),
         codex_home=Path(os.getenv("CODEX_HOME", Path.home() / ".codex"))
         .expanduser()
         .absolute(),

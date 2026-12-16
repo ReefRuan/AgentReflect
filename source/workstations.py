@@ -1,7 +1,7 @@
 """Project observations from already indexed DSH headers. No message text."""
 from datetime import datetime
 from hashlib import sha256
-from pathlib import Path
+from local_storage import client_path
 
 
 def millis(value):
@@ -15,7 +15,7 @@ def millis(value):
 def dsh_index(catalog, root):
     if not root or not hasattr(catalog, "lock"):
         return dict(state="missing", rows=[])
-    path = Path(root)
+    path = client_path(root)
     with catalog.lock:
         entries = tuple(catalog.entries.values())
         sources = [r for r in catalog.coverage if r["agent"] == "dsh"]
@@ -26,7 +26,7 @@ def dsh_index(catalog, root):
     state = "partial" if "partial" in states else "ready" if "ready" in states else "missing"
     matches = {}
     for row in entries:
-        if row["agent"] != "dsh" or not row["cwd"] or Path(row["cwd"]) != path:
+        if row["agent"] != "dsh" or not row["cwd"] or client_path(row["cwd"]) != path:
             continue
         native = row["nativeId"] or row["key"]
         session = sha256(("dsh\0" + native).encode()).hexdigest()[:32]

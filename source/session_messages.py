@@ -96,7 +96,8 @@ def usage_timeline(home, reader, project, session, archived=False):
 def query(home, reader, project, session, archived=False, *, scan_bytes=MAX_READ_BYTES):
     path = _authorized_path(home, reader, project, session, archived)
     core = getattr(getattr(reader, "reader", reader), "core", None)
-    if core is None:
+    if core is None or path.suffix in (".zst", ".zstd"):
+        # Byte offsets into a compressed file cannot address decoded messages.
         messages, partial = read_path(path, scan_bytes=scan_bytes)
     else:
         result = core.messages(path, session, min(scan_bytes, MAX_READ_BYTES))
@@ -110,7 +111,8 @@ def query(home, reader, project, session, archived=False, *, scan_bytes=MAX_READ
 def read_path(path, *, scan_bytes=MAX_READ_BYTES):
     messages, total, partial = [], 0, False
     try:
-        with open(path, "rb") as stream:
+        from catalog import transcript_stream
+        with transcript_stream(path) as stream:
             consumed, line = 0, 0
             while True:
                 left = min(scan_bytes, MAX_READ_BYTES) - consumed

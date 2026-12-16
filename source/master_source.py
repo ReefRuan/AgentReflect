@@ -6,7 +6,9 @@ import re
 import socket as unix
 import subprocess
 
-DEFAULT_MASTER = Path(__file__).absolute().parent / "backend/master/target/release/agentreflect-master"
+from local_storage import native_program
+
+DEFAULT_MASTER = native_program("master", "agentreflect-master")
 NATIVE = {
     "event_facts": ("事件事实", None),
     "event_tools": ("工具调用与返回", "tools"),
@@ -51,7 +53,7 @@ class Master:
     def _request(self, rollup, params):
         # Use the wire protocol directly in resident mode. No shell, subprocess
         # or database path supplied by a dashboard can reach this branch.
-        if self.address[0]=="--connect":
+        if self.address[0]=="--connect" and os.name != "nt":
             wire={"rollup":rollup} if rollup else {"facts":True}
             for key,value in params.items():
                 wire[key]=int(value) if key in ("after","limit","since_ms","until_ms") else value

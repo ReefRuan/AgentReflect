@@ -4,14 +4,27 @@
 
 ## 使用便携包
 
-选择匹配系统和架构的 ZIP。用可信的 SHA256 清单核对下载文件。Mac 可运行 `shasum -a 256 文件名`，Linux 可运行 `sha256sum 文件名`。校验不符就停止。解压到新的空目录，保留整个 Agent Reflect 文件夹。
+选择匹配系统和架构的 ZIP。用可信的 SHA256 清单核对下载文件。Windows 可在 PowerShell 运行 `Get-FileHash -Algorithm SHA256 文件名`，Mac 可运行 `shasum -a 256 文件名`，Linux 可运行 `sha256sum 文件名`。校验不符就停止。解压到新的空目录，保留整个 Agent Reflect 文件夹。
 
 | 系统 | 在解压目录启动 |
 | --- | --- |
 | macOS Apple Silicon | 双击「启动.command」或运行 `./ark` |
+| Windows x64 | 全部提取后双击 start.cmd，浏览器会自动打开 |
 | Linux ARM64 glibc | 运行 `sh start.sh` 或 `./ark` |
 
 启动器会初始化缺少的配置。使用终端打印的本机地址。不要为了访问另一个实例而停止原服务。没有对应平台的包时不要混用其他平台的二进制文件。
+
+### 下载或启动遇到问题
+
+- 已有便携 ZIP 时直接校验、解压，无需再查找 Release。浏览器下载受阻时，可用已获授权的 GitHub CLI 运行 `gh release download <版本号> -R ReefRuan/AgentReflect -p <便携包文件名>`，先替换两个占位符。找不到匹配版本时向提供方索取 ZIP 和校验值。
+- Mac 和 Linux 上，`./ark --help` 只显示帮助。请在解压后的目录运行 `./ark`。
+- 如果浏览器提示仅支持本机同源访问，将终端显示的完整地址粘贴到地址栏直接打开。已有配置或数据时先核对实例和端口，保留原服务和数据。
+
+### Windows x64
+
+用 PowerShell 运行 Get-FileHash .\AgentReflect-windows-x64.zip -Algorithm SHA256，与提供方的可信摘要核对。右键 ZIP 选择「全部提取」，不要只复制启动文件。无需另装 Python、Node.js 或 Rust。启动后保留命令行窗口，按 Ctrl+C 停止。如浏览器没有打开，请使用窗口中显示的本机地址。也可运行 .\start.cmd --port 18841 --no-browser 指定空闲端口并关闭自动打开页面。
+
+首次使用时选择「数据管理 → 数据源」。一键注册会添加检测到的默认来源并开始本机采集。只授权部分来源时使用「手动注册」，输入盘符开头的完整路径。默认配置和索引保存在 %USERPROFILE%\.agentreflect，独立于安装目录。命令行工具在 app\bin\ark.exe。源码用户有版本指针时可运行 .\portable\start.cmd。
 
 ## 从源码运行
 

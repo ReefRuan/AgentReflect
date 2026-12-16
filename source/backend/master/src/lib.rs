@@ -5,14 +5,21 @@ use rusqlite::{params_from_iter, Connection, ErrorCode, OpenFlags, Row, Transact
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::fmt;
-use std::fs::{self, DirBuilder, File, OpenOptions};
-use std::io::{self, ErrorKind, Read, Write};
+use std::fs::{self, File, OpenOptions};
+#[cfg(unix)]
+use std::io;
+use std::io::{ErrorKind, Read, Write};
+#[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, PermissionsExt};
+#[cfg(unix)]
 use std::os::unix::io::AsRawFd;
+#[cfg(unix)]
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
+#[cfg(windows)]
+use uds_windows::{UnixListener, UnixStream};
 
 pub const SCHEMA_VERSION: i64 = 1;
 pub const SOURCES: [&str; 2] = ["codex", "dsh"];
@@ -138,8 +145,13 @@ impl TempDir {
         for _ in 0..100 {
             let sequence = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
             let candidate = base.join(format!("ar-db-{}-{}", std::process::id(), sequence));
-            match DirBuilder::new().mode(0o700).create(&candidate) {
+            #[cfg(unix)]
+            let created = fs::DirBuilder::new().mode(0o700).create(&candidate);
+            #[cfg(windows)]
+            let created = win_local::create_dir(&candidate);
+            match created {
                 Ok(()) => {
+                    #[cfg(unix)]
                     if let Err(err) =
                         fs::set_permissions(&candidate, fs::Permissions::from_mode(0o700))
                     {
@@ -267,6 +279,15 @@ fn copy_clean_wal_snapshot(source: &Path, snapshot: &Path) -> Result<(), OpenFai
     if has_wal_sidecars(source)? {
         return Err(OpenFailure::WalTransition);
     }
+    #[cfg(windows)]
+    let guard = {
+        use std::os::windows::fs::OpenOptionsExt;
+        OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(source)
+            .map_err(|_| OpenFailure::WalTransition)?
+    };
     let before = fs::metadata(source)
         .map_err(|err| OpenFailure::User(format!("inspect database: {err}")))?;
     // Copy-on-write on supporting filesystems. The caller discards the entire
@@ -275,6 +296,12 @@ fn copy_clean_wal_snapshot(source: &Path, snapshot: &Path) -> Result<(), OpenFai
         .map_err(|err| OpenFailure::User(format!("copy database snapshot: {err}")))?;
     let after = fs::metadata(source)
         .map_err(|err| OpenFailure::User(format!("inspect database: {err}")))?;
+    #[cfg(windows)]
+    let unchanged = copied == before.len()
+        && before.len() == after.len()
+        && before.modified().ok() == after.modified().ok()
+        && guard.metadata().is_ok();
+    #[cfg(unix)]
     let unchanged = copied == before.size()
         && before.dev() == after.dev()
         && before.ino() == after.ino()
@@ -594,195 +621,231 @@ fn execute_read(
     Ok(payload)
 }
 
-fn validate_private_directory(path: &Path, metadata: &fs::Metadata) -> Result<(), String> {
-    let mode = metadata.permissions().mode();
-    if mode & 0o077 != 0 {
-        return Err(format!(
-            "socket directory is not private: {} (remove group/other permissions)",
-            path.display()
-        ));
+#[cfg(unix)]
+mod local_socket {
+    use super::*;
+    fn validate_private_directory(path: &Path, metadata: &fs::Metadata) -> Result<(), String> {
+        let mode = metadata.permissions().mode();
+        if mode & 0o077 != 0 {
+            return Err(format!(
+                "socket directory is not private: {} (remove group/other permissions)",
+                path.display()
+            ));
+        }
+        if mode & 0o300 != 0o300 {
+            return Err(format!(
+                "socket directory is not writable and searchable by its owner: {}",
+                path.display()
+            ));
+        }
+        if metadata.uid() != current_euid() {
+            return Err(format!(
+                "socket directory is not owned by the current user: {}",
+                path.display()
+            ));
+        }
+        Ok(())
     }
-    if mode & 0o300 != 0o300 {
-        return Err(format!(
-            "socket directory is not writable and searchable by its owner: {}",
-            path.display()
-        ));
-    }
-    if metadata.uid() != current_euid() {
-        return Err(format!(
-            "socket directory is not owned by the current user: {}",
-            path.display()
-        ));
-    }
-    Ok(())
-}
 
-fn current_euid() -> u32 {
-    extern "C" {
-        fn geteuid() -> u32;
+    fn current_euid() -> u32 {
+        extern "C" {
+            fn geteuid() -> u32;
+        }
+        // SAFETY: geteuid takes no arguments, has no preconditions, and only reads
+        // the process's effective user id.
+        unsafe { geteuid() }
     }
-    // SAFETY: geteuid takes no arguments, has no preconditions, and only reads
-    // the process's effective user id.
-    unsafe { geteuid() }
-}
 
-struct DirectoryLock {
-    file: File,
-}
+    struct DirectoryLock {
+        file: File,
+    }
 
-impl DirectoryLock {
-    fn acquire(directory: &Path) -> Result<Self, String> {
-        let file = File::open(directory).map_err(|err| {
-            format!(
-                "cannot open socket directory for locking {}: {err}",
-                directory.display()
-            )
-        })?;
-        loop {
-            // SAFETY: flock operates on a valid open file descriptor; the
-            // directory handle stays alive in this guard until Drop unlocks it.
-            let result = unsafe { flock(file.as_raw_fd(), LOCK_EX) };
-            if result == 0 {
-                return Ok(Self { file });
-            }
-            let err = io::Error::last_os_error();
-            if err.kind() != ErrorKind::Interrupted {
-                return Err(format!(
-                    "lock socket directory {}: {err}",
+    impl DirectoryLock {
+        fn acquire(directory: &Path) -> Result<Self, String> {
+            let file = File::open(directory).map_err(|err| {
+                format!(
+                    "cannot open socket directory for locking {}: {err}",
                     directory.display()
+                )
+            })?;
+            loop {
+                // SAFETY: flock operates on a valid open file descriptor; the
+                // directory handle stays alive in this guard until Drop unlocks it.
+                let result = unsafe { flock(file.as_raw_fd(), LOCK_EX) };
+                if result == 0 {
+                    return Ok(Self { file });
+                }
+                let err = io::Error::last_os_error();
+                if err.kind() != ErrorKind::Interrupted {
+                    return Err(format!(
+                        "lock socket directory {}: {err}",
+                        directory.display()
+                    ));
+                }
+            }
+        }
+    }
+
+    impl Drop for DirectoryLock {
+        fn drop(&mut self) {
+            // SAFETY: the descriptor is valid for the lifetime of this guard.
+            unsafe {
+                flock(self.file.as_raw_fd(), LOCK_UN);
+            }
+        }
+    }
+
+    const LOCK_EX: i32 = 2;
+    const LOCK_UN: i32 = 8;
+
+    extern "C" {
+        fn flock(fd: i32, operation: i32) -> i32;
+    }
+
+    fn recover_stale_socket(socket_path: &Path, metadata: &fs::Metadata) -> Result<(), String> {
+        if !metadata.file_type().is_socket() {
+            return Err(format!(
+                "socket path already exists and is not a stale socket: {}",
+                socket_path.display()
+            ));
+        }
+        if metadata.uid() != current_euid() {
+            return Err(format!(
+                "socket is not owned by the current user: {}",
+                socket_path.display()
+            ));
+        }
+        let device = metadata.dev();
+        let inode = metadata.ino();
+        match UnixStream::connect(socket_path) {
+            Ok(stream) => {
+                drop(stream);
+                return Err(format!(
+                    "socket path is active; refusing to recover stale socket: {}",
+                    socket_path.display()
+                ));
+            }
+            Err(err) if err.kind() == ErrorKind::ConnectionRefused => {}
+            Err(err) => {
+                return Err(format!(
+                    "cannot verify stale socket {}: {err}",
+                    socket_path.display()
                 ));
             }
         }
-    }
-}
-
-impl Drop for DirectoryLock {
-    fn drop(&mut self) {
-        // SAFETY: the descriptor is valid for the lifetime of this guard.
-        unsafe {
-            flock(self.file.as_raw_fd(), LOCK_UN);
-        }
-    }
-}
-
-const LOCK_EX: i32 = 2;
-const LOCK_UN: i32 = 8;
-
-extern "C" {
-    fn flock(fd: i32, operation: i32) -> i32;
-}
-
-fn recover_stale_socket(socket_path: &Path, metadata: &fs::Metadata) -> Result<(), String> {
-    if !metadata.file_type().is_socket() {
-        return Err(format!(
-            "socket path already exists and is not a stale socket: {}",
-            socket_path.display()
-        ));
-    }
-    if metadata.uid() != current_euid() {
-        return Err(format!(
-            "socket is not owned by the current user: {}",
-            socket_path.display()
-        ));
-    }
-    let device = metadata.dev();
-    let inode = metadata.ino();
-    match UnixStream::connect(socket_path) {
-        Ok(stream) => {
-            drop(stream);
+        let current = fs::symlink_metadata(socket_path).map_err(|err| {
+            format!(
+                "socket path changed during stale recovery {}: {err}",
+                socket_path.display()
+            )
+        })?;
+        if !current.file_type().is_socket()
+            || current.uid() != current_euid()
+            || current.dev() != device
+            || current.ino() != inode
+        {
             return Err(format!(
-                "socket path is active; refusing to recover stale socket: {}",
+                "socket path changed during stale recovery: {}",
                 socket_path.display()
             ));
         }
-        Err(err) if err.kind() == ErrorKind::ConnectionRefused => {}
-        Err(err) => {
+        fs::remove_file(socket_path)
+            .map_err(|err| format!("remove stale socket {}: {err}", socket_path.display()))
+    }
+
+    pub(super) fn bind_private_socket(
+        socket_path: &Path,
+        recover_stale: bool,
+    ) -> Result<UnixListener, String> {
+        let file_name = socket_path
+            .file_name()
+            .ok_or_else(|| format!("socket path has no file name: {}", socket_path.display()))?;
+        if file_name.is_empty() {
             return Err(format!(
-                "cannot verify stale socket {}: {err}",
+                "socket path has no file name: {}",
                 socket_path.display()
             ));
         }
+        let parent = match socket_path.parent() {
+            Some(path) if !path.as_os_str().is_empty() => path,
+            _ => Path::new("."),
+        };
+        let metadata = fs::metadata(parent).map_err(|err| {
+            format!(
+                "cannot inspect socket directory {}: {err}",
+                parent.display()
+            )
+        })?;
+        if !metadata.is_dir() {
+            return Err(format!(
+                "socket parent is not a directory: {}",
+                parent.display()
+            ));
+        }
+        validate_private_directory(parent, &metadata)?;
+        let _lock = DirectoryLock::acquire(parent)?;
+
+        let existing = match fs::symlink_metadata(socket_path) {
+            Ok(metadata) => Some(metadata),
+            Err(err) if err.kind() == ErrorKind::NotFound => None,
+            Err(err) => {
+                return Err(format!(
+                    "cannot inspect socket path {}: {err}",
+                    socket_path.display()
+                ));
+            }
+        };
+        if let Some(existing) = existing {
+            if recover_stale {
+                recover_stale_socket(socket_path, &existing)?;
+            } else {
+                return Err(format!(
+                    "socket path already exists: {}",
+                    socket_path.display()
+                ));
+            }
+        }
+
+        let listener = UnixListener::bind(socket_path)
+            .map_err(|err| format!("bind socket {}: {err}", socket_path.display()))?;
+        if let Err(err) = fs::set_permissions(socket_path, fs::Permissions::from_mode(0o600)) {
+            let _ = fs::remove_file(socket_path);
+            return Err(format!(
+                "set socket permissions {}: {err}",
+                socket_path.display()
+            ));
+        }
+        Ok(listener)
     }
-    let current = fs::symlink_metadata(socket_path).map_err(|err| {
-        format!(
-            "socket path changed during stale recovery {}: {err}",
-            socket_path.display()
-        )
-    })?;
-    if !current.file_type().is_socket()
-        || current.uid() != current_euid()
-        || current.dev() != device
-        || current.ino() != inode
-    {
-        return Err(format!(
-            "socket path changed during stale recovery: {}",
-            socket_path.display()
-        ));
-    }
-    fs::remove_file(socket_path)
-        .map_err(|err| format!("remove stale socket {}: {err}", socket_path.display()))
 }
 
-fn bind_private_socket(socket_path: &Path, recover_stale: bool) -> Result<UnixListener, String> {
-    let file_name = socket_path
-        .file_name()
-        .ok_or_else(|| format!("socket path has no file name: {}", socket_path.display()))?;
-    if file_name.is_empty() {
-        return Err(format!(
-            "socket path has no file name: {}",
-            socket_path.display()
-        ));
-    }
-    let parent = match socket_path.parent() {
-        Some(path) if !path.as_os_str().is_empty() => path,
-        _ => Path::new("."),
-    };
-    let metadata = fs::metadata(parent).map_err(|err| {
-        format!(
-            "cannot inspect socket directory {}: {err}",
-            parent.display()
-        )
-    })?;
-    if !metadata.is_dir() {
-        return Err(format!(
-            "socket parent is not a directory: {}",
-            parent.display()
-        ));
-    }
-    validate_private_directory(parent, &metadata)?;
-    let _lock = DirectoryLock::acquire(parent)?;
+#[cfg(unix)]
+use local_socket::bind_private_socket;
 
-    let existing = match fs::symlink_metadata(socket_path) {
-        Ok(metadata) => Some(metadata),
-        Err(err) if err.kind() == ErrorKind::NotFound => None,
-        Err(err) => {
-            return Err(format!(
-                "cannot inspect socket path {}: {err}",
-                socket_path.display()
-            ));
+#[cfg(windows)]
+fn bind_private_socket(path: &Path, recover: bool) -> Result<UnixListener, String> {
+    let parent = path.parent().ok_or("missing socket folder")?;
+    win_local::require_private(parent).map_err(|e| e.to_string())?;
+    let lock = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(parent.join(".master-bind.lock"))
+        .map_err(|e| e.to_string())?;
+    lock.try_lock().map_err(|_| "socket directory busy")?;
+    if path.symlink_metadata().is_ok() {
+        if !recover || !win_local::is_socket(path).map_err(|e| e.to_string())? {
+            return Err("refusing to replace existing socket path".into());
         }
-    };
-    if let Some(existing) = existing {
-        if recover_stale {
-            recover_stale_socket(socket_path, &existing)?;
-        } else {
-            return Err(format!(
-                "socket path already exists: {}",
-                socket_path.display()
-            ));
+        match UnixStream::connect(path) {
+            Err(e) if e.kind() == ErrorKind::ConnectionRefused => {
+                fs::remove_file(path).map_err(|e| e.to_string())?
+            }
+            _ => return Err("socket is active or unavailable".into()),
         }
     }
-
-    let listener = UnixListener::bind(socket_path)
-        .map_err(|err| format!("bind socket {}: {err}", socket_path.display()))?;
-    if let Err(err) = fs::set_permissions(socket_path, fs::Permissions::from_mode(0o600)) {
-        let _ = fs::remove_file(socket_path);
-        return Err(format!(
-            "set socket permissions {}: {err}",
-            socket_path.display()
-        ));
-    }
-    Ok(listener)
+    UnixListener::bind(path).map_err(|e| e.to_string())
 }
 
 fn read_request_line(stream: &mut UnixStream, limit: usize) -> Result<Vec<u8>, String> {

@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from local_storage import client_path
 
 from project_view import key
 from workstations import millis
@@ -21,7 +21,7 @@ def dsh_index(entries, totals):
         if not uid or not row.get("cwd"):
             ambiguous.add(uid)
             continue
-        root = Path(row["cwd"])
+        root = client_path(row["cwd"])
         if uid in mappings and mappings[uid] != root:
             ambiguous.add(uid)
         mappings[uid] = root
@@ -38,7 +38,7 @@ def attach(request, directory):
     roots = defaultdict(set)
     for p in projects:
         if p["path"]:
-            roots[Path(p["path"])].add(key(p["id"]))
+            roots[client_path(p["path"])].add(key(p["id"]))
     history = getattr(request.server, "history", None)
     state, cached = "missing", ()
     if history:

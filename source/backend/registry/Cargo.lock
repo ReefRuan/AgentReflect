@@ -6,12 +6,20 @@ version = 4
 name = "agentreflect-registry"
 version = "0.1.0"
 dependencies = [
+ "agentreflect-windows-local",
  "rustix",
  "serde",
  "serde_json",
  "sha2",
  "toml",
  "toml_edit",
+]
+
+[[package]]
+name = "agentreflect-windows-local"
+version = "0.1.0"
+dependencies = [
+ "windows-sys",
 ]
 
 [[package]]

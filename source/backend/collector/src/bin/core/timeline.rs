@@ -2,7 +2,6 @@
 //! A cumulative checkpoint alone never proves when its tokens were spent.
 use super::{messages::identity, Result};
 use serde_json::{json, Value};
-use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 
 const MAX_BYTES: u64 = 128 << 20;
@@ -17,16 +16,23 @@ fn tokens(usage: &Value) -> Option<u64> {
 }
 
 pub(super) fn read() -> Result<Value> {
-    let file = File::open("/dev/stdin")?;
+    let file = super::source_handle()?;
     let before = identity(&file)?;
-    let mut reader = BufReader::new((&file).take(MAX_BYTES));
+    let mut input = BufReader::new(&file);
+    let compressed = input.fill_buf()?.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]);
+    let source: Box<dyn Read + '_> = if compressed {
+        Box::new(zstd::stream::read::Decoder::with_buffer(input)?)
+    } else {
+        Box::new(input)
+    };
+    let mut reader = BufReader::new(source.take(MAX_BYTES));
     let mut buffer = Vec::new();
     let mut events = Vec::new();
     let mut previous: Option<(u64, Option<i64>)> = None;
     let mut watermark = None;
     let mut issues = 0;
     let mut line = 0;
-    let mut truncated = before.1 > MAX_BYTES;
+    let mut truncated = !compressed && before.1 > MAX_BYTES;
     loop {
         buffer.clear();
         if reader
@@ -101,6 +107,9 @@ pub(super) fn read() -> Result<Value> {
             "last_tokens":last, "delta":delta, "kind":kind,
             "time_regressed":regressed, "from_ms":previous.and_then(|(_,t)| t)}));
         previous = total.map(|n| (n, boundary));
+    }
+    if compressed && reader.get_ref().limit() == 0 {
+        truncated = true;
     }
     if identity(&file)? != before {
         return Err("source changed while reading usage".into());

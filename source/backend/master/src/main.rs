@@ -2,9 +2,12 @@ use agentreflect_master::codex_index::{self, Projection};
 use agentreflect_master::{serve_with_recover, ReadRequest};
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
+#[cfg(unix)]
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+#[cfg(windows)]
+use uds_windows::UnixStream;
 
 const CLIENT_IO_TIMEOUT: Duration = Duration::from_secs(30);
 

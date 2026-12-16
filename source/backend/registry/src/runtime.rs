@@ -2,7 +2,6 @@ use crate::{model::Config, store, Result};
 use sha2::{Digest, Sha256};
 use std::{
     net::TcpListener,
-    os::fd::AsRawFd,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -30,11 +29,15 @@ fn bundled_file(root: &Path, file: &Path) -> bool {
 fn interpreter(app: &Path) -> Result<PathBuf> {
     let packaged = app.join("app").try_exists()?;
     let root = app.join(if packaged { "app/python" } else { "runtime" });
-    if !packaged && !root.try_exists()? && !root.is_symlink() {
+    if cfg!(unix) && !packaged && !root.try_exists()? && !root.is_symlink() {
         // Existing developer checkouts have no portable runtime.
         return Ok(PathBuf::from("/usr/bin/python3"));
     }
-    let python = root.join("bin/python3");
+    let python = root.join(if cfg!(windows) {
+        "python.exe"
+    } else {
+        "bin/python3"
+    });
     if !bundled_file(app, &python) {
         return Err("invalid bundled Python runtime".into());
     }
@@ -54,8 +57,23 @@ fn gateway_command(dir: &Path, config: &Config, app: &Path, manage: bool) -> Res
         root_dir.clone()
     };
     let gateway = app.join("apollo_server.py");
+    #[cfg(unix)]
     let core = app.join("backend/collector/target/release/agentreflect-core");
-    if !bundled_file(&app, &gateway) || !bundled_file(&app, &core) {
+    #[cfg(windows)]
+    let core = root_dir.join("app/bin/agentreflect-core.exe");
+    #[cfg(windows)]
+    for name in [
+        "node.exe",
+        "agentreflect-master.exe",
+        "agentreflect-node.exe",
+        "agentreflect-collector.exe",
+        "agentreflect-transform.exe",
+    ] {
+        if !bundled_file(&root_dir, &root_dir.join("app/bin").join(name)) {
+            return Err(format!("missing bundled program: {name}").into());
+        }
+    }
+    if !bundled_file(&app, &gateway) || !bundled_file(&root_dir, &core) {
         return Err("expected built Agent Reflect app directory".into());
     }
     let root = state(dir, config)?;
@@ -75,6 +93,22 @@ fn gateway_command(dir: &Path, config: &Config, app: &Path, manage: bool) -> Res
             .env("HOME", &home)
             .env("XDG_DATA_HOME", &data)
             .env("TMPDIR", &tmp);
+        #[cfg(windows)]
+        {
+            let system = std::env::var_os("SystemRoot").expect("missing Windows system root");
+            let bin = root_dir.join("app/bin");
+            cmd.env("SystemRoot", &system)
+                .env(
+                    "PATH",
+                    std::env::join_paths([bin, PathBuf::from(system).join("System32")])
+                        .expect("invalid PATH"),
+                )
+                .env("TEMP", &tmp)
+                .env("TMP", &tmp)
+                .env("USERPROFILE", &home)
+                .env("APPDATA", home.join("AppData/Roaming"))
+                .env("LOCALAPPDATA", home.join("AppData/Local"));
+        }
         cmd
     };
     if !db.try_exists()?
@@ -89,16 +123,16 @@ fn gateway_command(dir: &Path, config: &Config, app: &Path, manage: bool) -> Res
     }
     let mut cmd = command(&python);
     if python.starts_with(&root_dir) {
-        cmd.args(["-E", "-s", "-S"]);
+        cmd.args(["-E", "-s", "-S", "-X", "utf8"]);
     }
     cmd.envs(config.active()?)
         .env("AR_PROFILE_ROOTS", "1")
         .arg("-B")
         .arg(gateway)
         .args(["--codex-engine", "rust", "--core-db"])
-        .arg(db)
-        .arg("--port")
-        .arg(config.port.to_string());
+        .arg(db);
+    #[cfg(unix)]
+    cmd.arg("--port").arg(config.port.to_string());
     for (flag, path) in [
         ("--boards", &config.boards),
         ("--datasets", &config.datasets),
@@ -115,8 +149,10 @@ fn gateway_command(dir: &Path, config: &Config, app: &Path, manage: bool) -> Res
 
 // Keep the listening socket and instance lock in the launcher. Only the
 // gateway inherits the socket, never an indexer or a source-ui subprocess.
+#[cfg(unix)]
 pub fn start(dir: &Path, config: &Config, app: &Path, manage: bool) -> Result<()> {
     use rustix::io::{fcntl_setfd, FdFlags};
+    use std::os::fd::AsRawFd;
     const APPLY: i32 = 75;
     let mut cmd = gateway_command(dir, config, app, manage)?;
     if !manage {
@@ -162,7 +198,85 @@ pub fn start(dir: &Path, config: &Config, app: &Path, manage: bool) -> Result<()
     }
 }
 
-#[cfg(test)]
+#[cfg(windows)]
+pub fn start(dir: &Path, config: &Config, app: &Path, manage: bool) -> Result<()> {
+    if manage {
+        return start_windows(dir, config, app, &[]);
+    }
+    let status = gateway_command(dir, config, app, false)?
+        .arg("--port")
+        .arg(config.port.to_string())
+        .status()?;
+    if !status.success() {
+        return Err("gateway exited unsuccessfully".into());
+    }
+    Ok(())
+}
+
+// Each gateway binds exclusively. Keep the profile lock and the selected
+// port across apply, and restore the previous command on configuration failure.
+#[cfg(windows)]
+pub fn start_windows(dir: &Path, config: &Config, app: &Path, mut args: &[&str]) -> Result<()> {
+    let mut port = config.port;
+    let mut browser = true;
+    while !args.is_empty() {
+        match args {
+            ["--port", value, rest @ ..] => {
+                port = value.parse()?;
+                args = rest;
+            }
+            ["--no-browser", rest @ ..] => {
+                browser = false;
+                args = rest;
+            }
+            _ => return Err("expected --port NUMBER or --no-browser".into()),
+        }
+    }
+    if port == 0 {
+        port = TcpListener::bind(("127.0.0.1", 0))?.local_addr()?.port();
+    }
+    let prepare = |cfg: &Config| -> Result<Command> {
+        let mut cmd = gateway_command(dir, cfg, app, true)?;
+        cmd.arg("--port")
+            .arg(port.to_string())
+            .env("AR_WINDOWS_MANAGED", "1");
+        Ok(cmd)
+    };
+    let mut cmd = prepare(config)?;
+    let mut fallback = None;
+    loop {
+        cmd.env("AR_OPEN_BROWSER", if browser { "1" } else { "0" });
+        browser = false;
+        match cmd.status()?.code() {
+            Some(0) => return Ok(()),
+            Some(75) => {
+                let next = store::load(&dir.join("agentreflect.toml")).and_then(|cfg| {
+                    if cfg.port != config.port {
+                        return Err("port changed".into());
+                    }
+                    prepare(&cfg)
+                });
+                match next {
+                    Ok(next) => {
+                        fallback = Some(cmd);
+                        cmd = next;
+                    }
+                    Err(_) => {
+                        fallback = None;
+                        cmd.env("AR_APPLY_FAILED", "1");
+                    }
+                }
+            }
+            _ if fallback.is_some() => {
+                cmd = fallback.take().unwrap();
+                cmd.env("AR_APPLY_FAILED", "1");
+            }
+            _ => return Err("gateway failed; check port and bundled runtime".into()),
+        }
+    }
+}
+
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::os::unix::fs::symlink;

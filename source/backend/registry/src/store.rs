@@ -6,12 +6,21 @@ use std::{
     env,
     fs::{self, File, OpenOptions},
     io::{Read, Write},
-    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
 };
 
+#[cfg(unix)]
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
+
+#[cfg(windows)]
+pub fn private_dir(path: &Path) -> Result<()> {
+    win_local::private_dir(path)?;
+    Ok(())
+}
+
 pub(crate) const LIMIT: u64 = 256 * 1024;
 
+#[cfg(unix)]
 pub fn private_dir(path: &Path) -> Result<()> {
     if !path.is_absolute() {
         return Err("absolute profile directory required".into());
@@ -43,8 +52,14 @@ pub fn lock(dir: &Path, name: &str) -> Result<File> {
     if path.is_symlink() {
         return Err("unsafe lock file".into());
     }
-    let file = OpenOptions::new()
-        .mode(0o600)
+    let mut options = OpenOptions::new();
+    #[cfg(unix)]
+    options.mode(0o600);
+    #[cfg(windows)]
+    if path.try_exists()? {
+        win_local::plain(&path)?;
+    }
+    let file = options
         .create(true)
         .truncate(false)
         .read(true)
@@ -61,7 +76,14 @@ pub fn load(path: &Path) -> Result<Config> {
 // Revisions and backups must identify the exact bytes that passed validation.
 pub fn snapshot(path: &Path) -> Result<(Config, Vec<u8>)> {
     let meta = path.symlink_metadata()?;
-    if !meta.is_file() || meta.nlink() != 1 || meta.len() > LIMIT {
+    #[cfg(unix)]
+    let single = meta.nlink() == 1;
+    #[cfg(windows)]
+    let single = {
+        win_local::plain(path)?;
+        win_local::info(&File::open(path)?)?.nNumberOfLinks == 1
+    };
+    if !meta.is_file() || !single || meta.len() > LIMIT {
         return Err("expected single regular file up to 256 KiB".into());
     }
     let mut text = String::new();
@@ -94,11 +116,10 @@ pub fn write(path: &Path, bytes: &[u8], replace: bool) -> Result<()> {
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     let temp = folder.join(format!(".ark-{}.tmp", std::process::id()));
-    let mut file = OpenOptions::new()
-        .mode(0o600)
-        .write(true)
-        .create_new(true)
-        .open(&temp)?;
+    let mut options = OpenOptions::new();
+    #[cfg(unix)]
+    options.mode(0o600);
+    let mut file = options.write(true).create_new(true).open(&temp)?;
     let result = (|| -> Result<()> {
         file.write_all(bytes)?;
         file.sync_all()?;
@@ -108,6 +129,7 @@ pub fn write(path: &Path, bytes: &[u8], replace: bool) -> Result<()> {
             fs::hard_link(&temp, path)?;
             fs::remove_file(&temp)?;
         }
+        #[cfg(unix)]
         File::open(folder)?.sync_all()?;
         Ok(())
     })();

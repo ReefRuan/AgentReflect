@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
-import stat
+from local_storage import check_private_file, is_link, windows_private
 from tempfile import NamedTemporaryFile
 
 from frame_transform import transform
@@ -50,15 +50,18 @@ def publish(table, path):
     if len(encoded) > MAX_BYTES:
         raise ValueError("extension table exceeds byte limit")
     # Create beside the destination so replace is atomic even across mounts.
-    with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
-        temp = Path(stream.name)
-        try:
+    if os.name == "nt":
+        windows_private(path.parent)
+    stream = NamedTemporaryFile(dir=path.parent, delete=False)
+    temp = Path(stream.name)
+    try:
+        with stream:
             stream.write(encoded)
             stream.flush()
             os.fsync(stream.fileno())
-            os.replace(temp, path)
-        finally:
-            temp.unlink(missing_ok=True)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 class Extension:
@@ -72,11 +75,12 @@ class Extension:
         self.recipe_digest = doc.get("recipe_sha256")
 
     def _load(self):
-        fd = os.open(self.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        if is_link(self.path):
+            raise ValueError("indirect extension file")
+        flags = os.O_BINARY if os.name == "nt" else os.O_NOFOLLOW | os.O_NONBLOCK
+        fd = os.open(self.path, os.O_RDONLY | flags)
         with os.fdopen(fd, "rb") as stream:
-            info = os.fstat(fd)
-            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-                raise ValueError
+            check_private_file(self.path, fd)
             raw = stream.read(MAX_BYTES + 1)
         if len(raw) > MAX_BYTES:
             raise ValueError

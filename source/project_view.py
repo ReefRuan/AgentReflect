@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 import wait_intervals
+from local_storage import client_path
 
 REPO = Path(__file__).resolve().parents[2]
 SKILL = re.compile(r"/([\w.-]{1,96})/SKILL\.md$")
@@ -190,7 +191,8 @@ def observe(path, size, mtime):
     waits = wait_intervals.Collector()
     turns = completed = event_count = timeline_count = 0
     partial = False
-    with path.open("rb") as stream:
+    from catalog import transcript_stream
+    with transcript_stream(path) as stream:
         for line, raw in enumerate(stream, 1):
             if not (b'"item_completed"' in raw or b'"item_started"' in raw
                     or b'"task_started"' in raw or b'"task_complete"' in raw
@@ -294,20 +296,27 @@ def _thread_archived(thread):
 
 def _evidence_path(home, thread):
     try:
-        raw = Path(thread["rollout_path"])
-        if not raw.is_absolute():
-            return None
-        resolved = raw.resolve()
-        if resolved.suffix != ".jsonl" or not resolved.is_file():
+        raw = client_path(thread["rollout_path"])
+        if not raw.is_absolute() or ".." in raw.parts:
             return None
         base = Path(home)
         names = (("sessions", "archived_sessions") if _thread_archived(thread)
                  else ("sessions",))
         bases = {base, base.resolve()}
         for name in names:
+            if not any(raw.is_relative_to(option / name) for option in bases):
+                continue
             root = (base / name).resolve()
-            if any(raw.is_relative_to(option / name) for option in bases):
-                if resolved.is_relative_to(root):
+            if not root.is_relative_to(base.resolve()):
+                continue
+            candidates = [raw]
+            if raw.suffix == ".jsonl":
+                candidates.extend(Path(str(raw) + suffix) for suffix in (".zst", ".zstd"))
+            for candidate in candidates:
+                if not candidate.name.endswith((".jsonl", ".jsonl.zst", ".jsonl.zstd")):
+                    continue
+                resolved = candidate.resolve()
+                if resolved.is_relative_to(root) and resolved.is_file():
                     return resolved
     except (OSError, RuntimeError, TypeError, ValueError):
         pass
@@ -423,7 +432,7 @@ def _read(home, project=None, session=None, review=False, repo=REPO, delegated=F
         if any(key(t["id"]) == session and bool(t["archived"]) for t in included[1]):
             projects, threads, edges = included
             archived = True
-    roots = sorted(((Path(p["path"]), p["id"]) for p in projects if p["path"]),
+    roots = sorted(((client_path(p["path"]), p["id"]) for p in projects if p["path"]),
                    key=lambda pair: len(pair[0].parts), reverse=True)
     local = next((pid for path, pid in roots if path == repo), None)
     chosen = next((p for p in projects if (key(p["id"]) == project if project else p["id"] == local)), None)
@@ -449,7 +458,7 @@ def _read(home, project=None, session=None, review=False, repo=REPO, delegated=F
             if not pid:
                 cwd = t["cwd"] or "."
                 if cwd not in inferred:
-                    location = Path(cwd)
+                    location = client_path(cwd)
                     inferred[cwd] = next((project_id for path, project_id in roots
                                           if location.is_relative_to(path)), None)
                 pid = inferred[cwd]
@@ -486,7 +495,7 @@ def _read(home, project=None, session=None, review=False, repo=REPO, delegated=F
             row = dict(id=key(uid), parent=parent, name=name, model=t["model"], pinned=bool(t["is_pinned"]),
                        updated=t["updated"], created=t["created"], archived=bool(t["archived"]),
                        outside=bool(parent and chosen["path"] and
-                                    not Path(t["cwd"] or ".").is_relative_to(Path(chosen["path"]))),
+                                    not client_path(t["cwd"] or ".").is_relative_to(client_path(chosen["path"]))),
                        via="spawn" if parent else ("project" if t["project_id"] else "cwd"))
             if names:
                 origins[row["id"]] = uid

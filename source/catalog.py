@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import json
 import os
 import re
 import shutil
@@ -62,10 +61,17 @@ def open_source(path):
         with path.open("rb") as stream:
             yield stream, None
         return
-    zstd = shutil.which("zstd")
-    if not zstd:
-        raise SourceUnavailable("未找到 zstd，无法打开压缩会话")
-    proc = subprocess.Popen([zstd, "-qdc", "--", str(path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    if os.name == "nt":
+        from local_storage import native_program, native_env
+        binary = native_program("collector", "agentreflect-core")
+        with path.open("rb") as source:
+            proc = subprocess.Popen([binary, "decode-zstd"], stdin=source, env=native_env(),
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    else:
+        zstd = shutil.which("zstd")
+        if not zstd:
+            raise SourceUnavailable("未找到 zstd，无法打开压缩会话")
+        proc = subprocess.Popen([zstd, "-qdc", "--", str(path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     try:
         with proc.stdout as stream:
             yield stream, proc
@@ -77,6 +83,18 @@ def open_source(path):
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait()
+
+
+@contextmanager
+def transcript_stream(path):
+    """Support bounded early exits while reporting a corrupt archive at EOF."""
+    try:
+        with open_source(path) as (stream, decoder):
+            yield stream
+            if decoder is not None and not stream.peek(1) and decoder.wait() != 0:
+                raise OSError("invalid compressed transcript")
+    except SourceUnavailable as exc:
+        raise OSError("transcript decoder unavailable") from exc
 
 
 def records(path, quality, budget=None):

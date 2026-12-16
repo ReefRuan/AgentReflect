@@ -155,6 +155,13 @@ class ManagedScan:
 
 
 class ApolloServer(ThreadingHTTPServer):
+    if os.name == "nt":
+        allow_reuse_address = False
+
+        def server_bind(self):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+
     request_queue_size = 128
     query_limit = 12
 
@@ -169,8 +176,10 @@ class ApolloServer(ThreadingHTTPServer):
         if os.getenv("AR_UI_BINARY") and os.getenv("AR_PROFILE_ROOTS") == "1":
             self.registry = {key: os.environ[key] for key in
                              ("AR_UI_BINARY", "AR_UI_RUNNING", "AR_UI_DEFAULTS", "AR_UI_PROFILE")}
+            if os.name == "nt":
+                self.registry["SystemRoot"] = os.environ["SystemRoot"]
             self.registry["AR_UI_SESSION"] = secrets.token_hex(24)
-        self.reflection_policy = Policy(default_path() / "reflection-sharing.json")
+        self.reflection_policy = Policy.default()
 
     def reflection_config(self):
         return load_boards(getattr(self, "boards", None))
@@ -389,9 +398,12 @@ if __name__ == "__main__":
     homes = [Path(os.environ.get(var, Path.home() / name)).expanduser()
              for var, name in [("CODEX_HOME",".codex"),("DSH_HOME",".dsh")]]
     listener = os.environ.pop("AR_LISTEN_FD", None)
-    managed = listener is not None and bool(os.environ.get("AR_UI_BINARY"))
-    with ApolloServer(("127.0.0.1", args.port), Apollo, bind_and_activate=not managed) as server:
-        if managed:
+    inherited = listener is not None and bool(os.environ.get("AR_UI_BINARY"))
+    windows = (os.name == "nt" and os.getenv("AR_WINDOWS_MANAGED") == "1"
+               and os.getenv("AR_PROFILE_ROOTS") == "1" and bool(os.getenv("AR_UI_BINARY")))
+    managed = inherited or windows
+    with ApolloServer(("127.0.0.1", args.port), Apollo, bind_and_activate=not inherited) as server:
+        if inherited:
             server.socket.close()
             server.socket = socket.socket(fileno=int(listener))
             server.socket.set_inheritable(False)
@@ -426,7 +438,23 @@ if __name__ == "__main__":
         else:
             threading.Thread(target=server.history.run, args=(stop,), daemon=True).start()
             threading.Thread(target=refresh, daemon=True).start()
-        print(f"Agent Reflect → http://127.0.0.1:{server.server_port}/apollo.html?view=home", flush=True)
+        url = f"http://127.0.0.1:{server.server_port}/apollo.html?view=home"
+        print(f"Agent Reflect → {url}", flush=True)
+        if windows and os.getenv("AR_OPEN_BROWSER") == "1":
+            def open_browser():
+                import http.client
+                conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=10)
+                try:
+                    conn.request("GET", "/apollo.html")
+                    response = conn.getresponse()
+                    response.read()
+                    if response.status == 200:
+                        os.startfile(url)
+                except (OSError, http.client.HTTPException):
+                    print("Open the local URL above in your browser.", flush=True)
+                finally:
+                    conn.close()
+            threading.Thread(target=open_browser, daemon=True).start()
         try:
             server.serve_forever(poll_interval=0.1)
         except KeyboardInterrupt:

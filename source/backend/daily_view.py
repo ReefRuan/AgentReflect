@@ -7,7 +7,9 @@ import stat
 import subprocess
 from pathlib import Path
 
-NODE = Path(__file__).parent / "collector/target/release/agentreflect-node"
+from local_storage import check_private_file, native_program, native_env, is_link
+
+NODE = native_program("collector", "agentreflect-node")
 SOURCES = {"codex", "dsh", "cursor", "workbuddy", "kimi"}
 FIELDS = [
     {"name": "day", "type": "string"},
@@ -65,18 +67,15 @@ class DailyView:
         # previous request's rows if access is withdrawn or the store disappears.
         try:
             info = self.path.lstat()
-            if (
-                not stat.S_ISREG(info.st_mode)
-                or info.st_uid != os.getuid()
-                or info.st_nlink != 1
-                or info.st_mode & 0o077
-            ):
+            if not stat.S_ISREG(info.st_mode) or is_link(self.path):
                 raise ValueError
+            with self.path.open("rb") as stream:
+                check_private_file(self.path, stream.fileno())
             result = subprocess.run(
                 [NODE, "daily-baseline", self.path, self.device, self.agent],
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
-                env={},
+                env=native_env(),
                 timeout=10,
                 check=True,
             )

@@ -13,6 +13,7 @@ use std::{
 };
 
 const HELP: &str = "ark [--profile NAME] COMMAND [--json]
+  windows-start [--port N] [--no-browser]  launch the Windows portable package
   init [--from-env]              create empty or map five conventional roots
   source discover               inspect default path existence only
   source list | source inspect ID | source register --detected [--dry-run]
@@ -127,6 +128,9 @@ fn run(args: &[&str]) -> Result<Value> {
     if args == ["source-ui"] {
         return ui::handle();
     }
+    #[cfg(windows)]
+    let home = PathBuf::from(env::var_os("USERPROFILE").ok_or("USERPROFILE required")?);
+    #[cfg(not(windows))]
     let home = PathBuf::from(env::var_os("HOME").ok_or("HOME required")?);
     let (name, args) = match args {
         ["--profile", name, rest @ ..] => (*name, rest),
@@ -155,6 +159,21 @@ fn run(args: &[&str]) -> Result<Value> {
     }
     let dir = store::profile(&home, name)?;
     let path = dir.join(filename);
+    #[cfg(windows)]
+    if let Some(options) = args.strip_prefix(&["windows-start"]) {
+        let _instance = store::lock(&dir, "instance.lock")?;
+        let config = {
+            let _lock = store::lock(&dir, "config.lock")?;
+            if !path.try_exists()? {
+                store::save(&path, &Config::empty(), false)?;
+            }
+            store::load(&path)?
+        };
+        let exe = env::current_exe()?;
+        let root = exe.ancestors().nth(3).ok_or("invalid portable directory")?;
+        runtime::start_windows(&dir, &config, root, options)?;
+        return Ok(json!({"stopped":true}));
+    }
     if args.is_empty() {
         let executable = env::current_exe()?;
         let app = executable.parent().ok_or("missing app directory")?;

@@ -235,7 +235,7 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
     if(b.disabled)b.title="没有可备份的路径";
     return b;
   }
-  const pathText=value=>h("code","srPath",value.split(/(?<=\/)/).map(part=>[part,h("wbr")]));
+  const pathText=value=>h("code","srPath",value.split(/(?<=[\\/])/).map(part=>[part,h("wbr")]));
   const client=(adapter,id)=>box("srClient",mark(adapter),box("",h("strong","",agentNames[adapter]),note(id)));
   function choose(row){
     const paths=(row?[row]:state.rows).flatMap(r=>r.paths.filter(p=>p.status==="present")
@@ -421,7 +421,7 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
       const identity=client(s.adapter,s.id);
       identity.dataset.source=s.id;
       identity.tabIndex=-1;
-      const parts=s.path.split("/");
+      const parts=s.path.split(/[\\/]/);
       const compact=s.path.length>36&&parts.length>4?"/…/"+parts.slice(-2).join("/"):s.path;
       const path=pathText(compact);
       path.setAttribute("aria-label",s.path);
@@ -449,11 +449,11 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
       text.setAttribute("aria-label","Agent 安装与接入提示词");
       text.value=`当前页面 ${location.origin}/apollo.html?view=protection&tab=sources
 
-请在本机安装或检查 Agent Reflect，让我能在总览看到已授权的本机用量。先确认系统、处理器架构和已有实例。已有可用实例就复用，保留原配置、历史和备份，不停其他服务。优先用我提供的本地副本或对应平台的已验证 ZIP。没有副本时从 https://github.com/ReefRuan/AgentReflect 获取匹配版本，仓库不可用就向我要包，不用第三方镜像。
+请在本机安装或检查 Agent Reflect，让我能在总览看到已授权的本机用量。先确认系统、处理器架构和已有实例。已有可用实例就复用，保留原配置、历史和备份，不停其他服务。已有本地便携 ZIP 就校验后直接安装，无需联网查找。缺包时再到 https://github.com/ReefRuan/AgentReflect/releases 下载对应平台的便携包，找不到就向我要，不用第三方镜像。
 
 源码版以同时包含 README.md、docs/GUIDE.md 和 source/ 的目录为产品根，提示词在 docs/prompts/。便携包的文档在 app/docs/。若源码位于 Git 仓库中，先用 git rev-parse --show-toplevel 核对仓库根。进入产品子目录仍会共用外层 Git 历史。只做本地安装与验证，不复制外层目录，不提交、不推送、不修改远程地址。
 
-阅读产品 README 和安装指南（源码版 docs/INSTALL.md，便携包 app/docs/INSTALL.md）。ZIP 核对摘要后解压到新目录，Mac 运行启动.command，Linux 运行 sh start.sh。源码版按指南构建并启动。首次安装使用空闲端口，只监听本机，不注册系统服务。使用实际用户环境，不把演示 HOME 当成真实数据源。
+阅读产品 README 和安装指南（源码版 docs/INSTALL.md，便携包 app/docs/INSTALL.md）。ZIP 核对摘要后解压到新目录，Windows x64 双击 start.cmd，Mac 运行启动.command，Linux 运行 sh start.sh。源码版按指南构建并启动。首次安装使用空闲端口，只监听本机，不注册系统服务。使用实际用户环境，不把演示 HOME 当成真实数据源。
 
 先核对我授权读取的客户端范围。范围不明确时先问我，不自行读取个人历史。可用 ark source discover 核对默认位置。授权全部默认来源后，在「数据管理 → 数据源」点一次「一键注册数据源」，等待自动应用。只授权部分来源就逐个手动注册并应用。保留原有停用项和自定义路径。无需 MCP，不修改反射授权。
 
@@ -500,6 +500,7 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
     finally{loading=false;content.inert=false;raw.inert=false;}
   }
   function registerSource(){
+    const windows=/^[A-Za-z]:[\\/]/.test(state.backup_root||"");
     const initial=blank("codex");
     const dialog=open("注册数据源","选择客户端并填写本机绝对路径。默认只登记，不启用采集。");
     const form=h("form","srForm");
@@ -524,7 +525,7 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
       inputs={};
       paths.replaceChildren();
       for(const [key,label] of [["path","来源目录"],...(optional[s.adapter]||[])]){
-        const el=input(s[key],key==="path"?"/绝对路径/客户端目录":"可选，留空不读取");
+        const el=input(s[key],key==="path"?(windows?"D:\\目录\\客户端目录":"/绝对路径/客户端目录"):"可选，留空不读取");
         el.required=key==="path";inputs[key]=el;
         paths.append(field(label,el));
       }
@@ -550,7 +551,9 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
       const source={...blank(select.value),id:id.value,enabled:enabled.checked};
       for(const [key,el] of Object.entries(inputs)){
         const path=el.value;
-        if(path&&(!path.startsWith("/")||path==="/"||path.split("/").includes(".."))){
+        const absolute=windows?/^[A-Za-z]:[\\/][^\\/]/.test(path):path.startsWith("/")&&path!=="/";
+        const parts=windows?path.split(/[\\/]/):path.split("/");
+        if(path&&(!absolute||parts.includes(".."))){
           error.textContent="请填写完整的本机绝对路径，不能使用相对路径";el.focus();return;
         }
         source[key]=path||null;

@@ -1181,6 +1181,8 @@ mod tests {
             .query_row("SELECT count(*) FROM events", [], |row| row.get(0))
             .unwrap();
         assert_eq!(count, 3);
+        drop(observer);
+        drop(conn);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1245,6 +1247,7 @@ mod tests {
             }
         );
         assert_eq!(unchanged.bad_lines, 1);
+        drop(conn);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1276,6 +1279,7 @@ mod tests {
             .unwrap();
         assert_eq!(sessions, 0);
         assert_eq!(events, 0);
+        drop(conn);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1306,6 +1310,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(sessions, 0);
+        drop(conn);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1392,6 +1397,7 @@ mod tests {
         assert_eq!(&after_append[..3], &before_events[..]);
         assert_eq!(after_append[3].0, 4);
         assert_eq!(after_append[3].2.as_deref(), Some(appended[3].as_str()));
+        drop(conn);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1458,6 +1464,7 @@ mod tests {
             }
         );
         assert_eq!(unchanged.bad_lines, 3);
+        drop(conn);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1497,6 +1504,7 @@ mod tests {
             let err = ingest_once(&mut conn, Source::Dsh, &file, true).unwrap_err();
             assert!(err.contains("decompress"), "{err}");
             assert_eq!(snapshot_events(&conn), before);
+            drop(conn);
             fs::remove_dir_all(dir).unwrap();
         }
     }

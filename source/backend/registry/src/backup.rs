@@ -4,6 +4,7 @@ use crate::{
     model::{Adapter, Source},
     store, Result,
 };
+#[cfg(unix)]
 use rustix::fs::{openat, statat, AtFlags, Dir, FileType, Mode, OFlags, CWD};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -12,10 +13,6 @@ use std::{
     ffi::OsStr,
     fs::{self, File, OpenOptions},
     io::{Read, Write},
-    os::unix::{
-        ffi::OsStrExt,
-        fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
-    },
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -40,11 +37,41 @@ struct Tree {
     skipped: u64,
 }
 
+#[cfg(unix)]
+use std::os::unix::{
+    ffi::OsStrExt,
+    fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
+};
+
+#[cfg(windows)]
+fn mkdir(path: &Path) -> Result<()> {
+    win_local::create_dir(path)?;
+    Ok(())
+}
+
+#[cfg(windows)]
+fn open(path: &Path) -> Result<File> {
+    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+    // Disallow writes and renames while reading each source. Open reparse
+    // points themselves and reject them before reading any content.
+    let file = OpenOptions::new()
+        .read(true)
+        .share_mode(1)
+        .custom_flags(0x02000000 | 0x00200000)
+        .open(path)?;
+    if file.metadata()?.file_attributes() & 0x400 != 0 {
+        return Err("invalid".into());
+    }
+    Ok(file)
+}
+
+#[cfg(unix)]
 fn mkdir(path: &Path) -> Result<()> {
     fs::DirBuilder::new().mode(0o700).create(path)?;
     Ok(())
 }
 
+#[cfg(unix)]
 fn open(path: &Path) -> Result<File> {
     Ok(openat(
         CWD,
@@ -58,7 +85,13 @@ fn open(path: &Path) -> Result<File> {
 // Sort entries and hash name lengths, names, types and sizes before contents.
 // Traversal is relative to open directories and never dereferences a child link.
 impl Tree {
-    fn visit(&mut self, mut input: File, output: Option<&Path>, depth: usize) -> Result<()> {
+    fn visit(
+        &mut self,
+        mut input: File,
+        source: &Path,
+        output: Option<&Path>,
+        depth: usize,
+    ) -> Result<()> {
         if depth > 128 {
             return Err("depth".into());
         }
@@ -68,36 +101,72 @@ impl Tree {
             if let Some(path) = output {
                 mkdir(path)?;
             }
-            let mut names = Vec::new();
-            for entry in Dir::read_from(&input)? {
-                let entry = entry?;
-                let name = entry.file_name().to_bytes();
-                if name != b"." && name != b".." {
-                    names.push(OsStr::from_bytes(name).to_owned());
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::MetadataExt;
+                let mut names = fs::read_dir(source)?
+                    .map(|r| r.map(|e| e.file_name()))
+                    .collect::<std::io::Result<Vec<_>>>()?;
+                names.sort();
+                for name in names {
+                    let path = source.join(&name);
+                    let entry = path.symlink_metadata()?;
+                    if entry.file_attributes() & 0x400 != 0 || !(entry.is_dir() || entry.is_file())
+                    {
+                        self.skipped += 1;
+                        continue;
+                    }
+                    let child = open(&path)?;
+                    let bytes = name.to_str().ok_or("invalid")?.as_bytes();
+                    self.hash.update((bytes.len() as u64).to_le_bytes());
+                    self.hash.update(bytes);
+                    self.visit(
+                        child,
+                        &path,
+                        output.map(|p| p.join(&name)).as_deref(),
+                        depth + 1,
+                    )?;
                 }
             }
-            names.sort();
-            for name in names {
-                let stat = statat(&input, &name, AtFlags::SYMLINK_NOFOLLOW)?;
-                if !matches!(
-                    FileType::from_raw_mode(stat.st_mode),
-                    FileType::RegularFile | FileType::Directory
-                ) {
-                    self.skipped += 1;
-                    continue;
+            #[cfg(unix)]
+            {
+                let mut names = Vec::new();
+                for entry in Dir::read_from(&input)? {
+                    let entry = entry?;
+                    let name = entry.file_name().to_bytes();
+                    if name != b"." && name != b".." {
+                        names.push(OsStr::from_bytes(name).to_owned());
+                    }
                 }
-                let child: File = openat(
-                    &input,
-                    &name,
-                    OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK,
-                    Mode::empty(),
-                )?
-                .into();
-                self.hash.update((name.len() as u64).to_le_bytes());
-                self.hash.update(name.as_bytes());
-                self.visit(child, output.map(|p| p.join(&name)).as_deref(), depth + 1)?;
+                names.sort();
+                for name in names {
+                    let stat = statat(&input, &name, AtFlags::SYMLINK_NOFOLLOW)?;
+                    if !matches!(
+                        FileType::from_raw_mode(stat.st_mode),
+                        FileType::RegularFile | FileType::Directory
+                    ) {
+                        self.skipped += 1;
+                        continue;
+                    }
+                    let child: File = openat(
+                        &input,
+                        &name,
+                        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK,
+                        Mode::empty(),
+                    )?
+                    .into();
+                    self.hash.update((name.len() as u64).to_le_bytes());
+                    self.hash.update(name.as_bytes());
+                    self.visit(
+                        child,
+                        &source.join(&name),
+                        output.map(|p| p.join(&name)).as_deref(),
+                        depth + 1,
+                    )?;
+                }
             }
             self.hash.update(b"E");
+            #[cfg(unix)]
             if let Some(path) = output {
                 File::open(path)?.sync_all()?;
             }
@@ -106,11 +175,10 @@ impl Tree {
             self.hash.update(meta.len().to_le_bytes());
             let mut dest = output
                 .map(|p| {
-                    OpenOptions::new()
-                        .create_new(true)
-                        .write(true)
-                        .mode(0o600)
-                        .open(p)
+                    let mut options = OpenOptions::new();
+                    #[cfg(unix)]
+                    options.mode(0o600);
+                    options.create_new(true).write(true).open(p)
                 })
                 .transpose()?;
             let mut buf = vec![0; 128 * 1024];
@@ -133,11 +201,11 @@ impl Tree {
             return Err("unsupported".into());
         }
         let after = input.metadata()?;
-        if meta.modified()? != after.modified()?
-            || meta.len() != after.len()
-            || meta.ctime_nsec() != after.ctime_nsec()
-            || meta.ctime() != after.ctime()
-        {
+        #[cfg(unix)]
+        let changed = meta.ctime_nsec() != after.ctime_nsec() || meta.ctime() != after.ctime();
+        #[cfg(windows)]
+        let changed = meta.created()? != after.created()?;
+        if changed || meta.modified()? != after.modified()? || meta.len() != after.len() {
             return Err("changed".into());
         }
         Ok(())
@@ -172,7 +240,7 @@ pub fn list(profile: &Path) -> Result<Value> {
         let dir = entry?.path();
         if !dir
             .file_name()
-            .is_some_and(|v| v.as_bytes().starts_with(b"b-"))
+            .is_some_and(|v| v.as_encoded_bytes().starts_with(b"b-"))
         {
             continue;
         }
@@ -208,6 +276,7 @@ fn publish(
     let dest = root.join(&id);
     mkdir(&staging)?;
     if let Err(err) = write(&staging, &id).and_then(|_| {
+        #[cfg(unix)]
         File::open(&staging)?.sync_all()?;
         if dest.try_exists()? {
             return Err("exists".into());
@@ -218,6 +287,7 @@ fn publish(
         let _ = fs::remove_dir_all(staging);
         return Err(err);
     }
+    #[cfg(unix)]
     File::open(root)?.sync_all()?;
     Ok(json!({"id":id,"location":dest.join("data")}))
 }
@@ -239,6 +309,10 @@ fn ensure_idle_database(path: &Path) -> Result<()> {
 
 pub fn capture(profile: &Path, source: &Source, key: &str) -> Result<Value> {
     let path = *source.roots().get(key).ok_or("invalid")?;
+    #[cfg(windows)]
+    for part in path.ancestors() {
+        win_local::plain(part)?;
+    }
     let original = path.canonicalize()?;
     let private = profile.canonicalize()?;
     if private.starts_with(&original) || original.starts_with(&private) || path.is_symlink() {
@@ -256,7 +330,7 @@ pub fn capture(profile: &Path, source: &Source, key: &str) -> Result<Value> {
     }
     publish(&base(profile, "backups")?, "b", |stage, id| {
         let mut tree = Tree::default();
-        tree.visit(input, Some(&stage.join("data")), 0)?;
+        tree.visit(input, &original, Some(&stage.join("data")), 0)?;
         if database {
             ensure_idle_database(&original)?;
         }
@@ -272,7 +346,7 @@ pub fn capture(profile: &Path, source: &Source, key: &str) -> Result<Value> {
             hash: tree.digest(),
         };
         let mut verify = Tree::default();
-        verify.visit(open(&stage.join("data"))?, None, 0)?;
+        verify.visit(open(&stage.join("data"))?, &stage.join("data"), None, 0)?;
         if verify.digest() != record.hash {
             return Err("corrupt".into());
         }
@@ -298,7 +372,12 @@ pub fn restore(profile: &Path, id: &str) -> Result<Value> {
     let record = read_record(&dir)?;
     publish(&base(profile, "restores")?, "r", |stage, _| {
         let mut tree = Tree::default();
-        tree.visit(open(&dir.join("data"))?, Some(&stage.join("data")), 0)?;
+        tree.visit(
+            open(&dir.join("data"))?,
+            &dir.join("data"),
+            Some(&stage.join("data")),
+            0,
+        )?;
         if tree.skipped != 0 || tree.digest() != record.hash {
             return Err("corrupt".into());
         }

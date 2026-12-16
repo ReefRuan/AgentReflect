@@ -5,6 +5,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
+#[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 
 const LINE: usize = 1024 * 1024;
@@ -17,6 +18,21 @@ pub(super) fn identity(file: &File) -> Result<(String, u64)> {
     if !m.is_file() {
         return Err("expected a regular source".into());
     }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        Ok((
+            format!(
+                "win-v1:{:?}:{}:{}:{}",
+                win_local::id(file)?,
+                m.len(),
+                m.creation_time(),
+                m.last_write_time()
+            ),
+            m.len(),
+        ))
+    }
+    #[cfg(unix)]
     Ok((
         format!(
             "v2:{}:{}:{}:{}:{}:{}:{}",
@@ -146,7 +162,7 @@ pub(super) fn read(db: &Connection, session: &str, limit: u64) -> Result<Value> 
     {
         return Err("invalid message request".into());
     }
-    let mut file = File::open("/dev/stdin")?;
+    let mut file = super::source_handle()?;
     file.seek(SeekFrom::Start(0))?;
     let (tag, size) = identity(&file)?;
     let cached:Option<(String,bool)>=db.query_row(

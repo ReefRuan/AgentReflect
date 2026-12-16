@@ -147,7 +147,7 @@ def storage(server, save):
         return []
     if save:
         point = current(server)
-        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        server.reflection_policy.ensure_directory()
         path.touch(mode=0o600, exist_ok=True)
     connection = sqlite3.connect(
         path if save else path.absolute().as_uri() + "?mode=ro", uri=not save

@@ -80,7 +80,9 @@ pub fn attach(cmd: &mut Command, dir: &Path, config: &Config) -> Result<()> {
     if serde_json::to_vec(&current)? != serde_json::to_vec(config)? {
         return Err("profile changed during startup".into());
     }
-    let home = PathBuf::from(env::var_os("HOME").ok_or("missing home")?);
+    let home = PathBuf::from(
+        env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).ok_or("missing home")?,
+    );
     cmd.env("AR_UI_BINARY", env::current_exe()?)
         .env("AR_UI_PROFILE", dir)
         .env("AR_UI_RUNNING", preserve(dir, &raw)?)

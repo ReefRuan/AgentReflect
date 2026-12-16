@@ -3,11 +3,12 @@
 mod program;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+#[cfg(unix)]
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::{
     collections::{BTreeMap, HashSet},
     env, fs,
     io::{Read, Write},
-    os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::Path,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -175,10 +176,19 @@ fn check_destination(output: &Path, args: &[String]) -> Result<()> {
         return Err("output cannot be a symlink".into());
     }
     if output.try_exists()? {
+        #[cfg(unix)]
         let dest = output.metadata()?;
+        #[cfg(windows)]
+        let dest = win_local::id(&fs::File::open(output)?)?;
         for source in args[..2].iter().chain(args.get(4)) {
-            let input = fs::metadata(source)?;
-            if (input.dev(), input.ino()) == (dest.dev(), dest.ino()) {
+            #[cfg(unix)]
+            let same = {
+                let input = fs::metadata(source)?;
+                (input.dev(), input.ino()) == (dest.dev(), dest.ino())
+            };
+            #[cfg(windows)]
+            let same = win_local::id(&fs::File::open(source)?)? == dest;
+            if same {
                 return Err("output aliases a protected input".into());
             }
         }
@@ -220,11 +230,12 @@ fn publish(path: &Path, doc: Value, spec: &Recipe) -> Result<()> {
         }
     }
     let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&tmp)?;
+    let mut options = fs::OpenOptions::new();
+    #[cfg(unix)]
+    options.mode(0o600);
+    #[cfg(windows)]
+    win_local::require_private(path.parent().ok_or("missing parent")?)?;
+    let mut file = options.write(true).create_new(true).open(&tmp)?;
     let result = file
         .write_all(&data)
         .and_then(|()| file.sync_all())
