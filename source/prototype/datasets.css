@@ -90,3 +90,18 @@ header .globalReturn{padding:6px 12px;background:var(--skin-raised,#fff0e5);text
 :host .workspace{grid-template-columns:245px minmax(0,1fr)}
 :host section{padding:0 0 0 24px}
 :host #actions{flex-wrap:wrap}
+
+@media(max-width:1150px){
+  body>main{min-width:0;width:calc(100% - 20px);margin:10px auto;padding:0 14px 20px}
+  main header,.workspace .line,.workspace .tools{flex-wrap:wrap;gap:8px;height:auto;padding-block:10px}
+  main header .brand{flex-basis:100%}
+  main .workspace,:host .workspace{grid-template-columns:minmax(0,1fr)}
+  .workspace aside{position:static;min-height:0;height:34dvh;padding:12px 0;border:0}
+  .workspace section{padding:14px 0;overflow-x:auto}
+  .workspace :is(input,select){max-width:100%;font-size:16px}
+  main header .brand{border:0;padding:0;font-size:17px}
+  main header .muted{display:none}
+  main header .api{margin-left:auto}
+  main header{font-size:13px}
+  main .workspace #switch{flex-wrap:wrap}
+}

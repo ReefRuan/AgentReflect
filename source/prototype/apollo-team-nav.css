@@ -32,12 +32,19 @@ header .globalNav .protectionEntry{margin-left:auto;display:flex;gap:8px;align-i
 .protectionEntry svg{width:17px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
 header .globalNav+time{margin-left:0;padding-left:20px;border-left:1px solid var(--line)}
 
-/* Balance the brand and date around the center of the dashboard. */
-@media(min-width:1100px){
-  body.teamMode header:has(.globalNav){display:grid;grid-template-columns:1fr minmax(0,528px) 1fr}
+/* Reserve matching side tracks for the wordmark and author links. */
+@media(min-width:961px){
+  body.teamMode header:has(.globalNav){
+    --side:260px;--gutter:18px;display:grid;gap:var(--gutter);
+    grid-template-columns:1fr minmax(0,min(528px,100% - 2 * (var(--side) + var(--gutter)))) 1fr
+  }
+  body.teamMode header .globalNav{min-width:0}
   header .homeBrand{justify-self:start}
   header .globalNav{width:100%}
   header .globalNav+time{justify-self:end}
+}
+@media(min-width:961px) and (max-width:1149px){
+  body.teamMode header:has(.globalNav){--side:192px;--gutter:12px}
 }
 /* A recessed instrument strip for platform destinations. */
 header .globalNav{
@@ -87,3 +94,33 @@ body.homeMode.teamMode main{background:linear-gradient(180deg,var(--skin-panel,#
   border-radius:inherit;corner-shape:inherit;background:var(--apollo-ceramic);box-shadow:var(--apollo-lift)
 }
 [data-skin=apollo] header .globalNav a:hover:not([aria-current]){color:#24282d;background:#ffffff96}
+
+/* Keep the four destinations visible without a drawer. */
+@media(max-width:960px){
+  html{scrollbar-gutter:auto}
+  body.teamMode.depth>main{width:calc(100% - 20px);margin:10px auto 0;padding:0 16px 18px}
+  body.teamMode header:has(.globalNav){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;height:auto;padding:10px 0 14px;gap:8px 4px}
+  body.teamMode .homeBrand .brand,body.teamMode header .brand{font-size:16px;gap:5px}
+  header .brand svg{width:25px;height:25px}
+  body.teamMode header .projectLinks{gap:10px;font-size:12px}
+  header .projectLinks a{padding:0 8px;gap:4px}
+  header .projectLinks a span{font-size:0;gap:0;border:0;padding:0}
+  header .projectLinks a>svg{display:none}
+  header .projectLinks button{min-height:40px}
+  body.teamMode header .globalNav{order:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.36fr);flex:1 0 100%;min-width:0;gap:2px;padding:3px}
+  body.teamMode header .globalNav a{min-width:0;padding:0;height:41px;font-size:14px;line-height:1.2}
+  header .globalNav .entryLabel{gap:5px}
+  header .globalNav .entryLabel svg{width:16px;height:16px}
+  body.teamMode footer{width:calc(100% - 42px);gap:8px;flex-wrap:wrap;margin:12px auto calc(20px + env(safe-area-inset-bottom));font-size:12px}
+  .skinPicker button{min-height:40px}
+}
+@media(max-width:374px){
+  body.teamMode.depth>main{width:calc(100% - 12px);padding-inline:12px}
+  header .brandKit{display:none}
+  body.teamMode header .globalNav a{font-size:13px}
+  header .globalNav .entryLabel{gap:3px}
+  header .globalNav .entryLabel svg{width:14px}
+}
+@media(max-width:960px){
+  [data-skin=dark] body.teamMode>main,[data-skin=dark] body.teamMode>footer{width:100%;margin:0;padding-inline:16px}
+}

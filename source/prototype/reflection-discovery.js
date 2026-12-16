@@ -264,6 +264,13 @@ export function discovery(host,ui,q,restored){
     if(!index&&event.key==="ArrowUp")query.focus();
     else rows[index+(event.key==="ArrowDown"?1:-1)]?.focus();
   });
+  // On phones the inspector follows the results, outside the initial viewport.
+  const stacked=matchMedia("(max-width:960px)");
+  function reveal(target){
+    if(stacked.matches)requestAnimationFrame(()=>{
+      if(target?.isConnected)target.scrollIntoView({behavior:"instant",block:target===inspector?"start":"nearest"});
+    });
+  }
   function backToResults(){
     if(!summary)return null;
     return button("结果概览",()=>{
@@ -271,7 +278,7 @@ export function discovery(host,ui,q,restored){
       abort("body");abort("detail");current=null;trail=[];
       for(const row of results.querySelectorAll("[aria-pressed]"))row.setAttribute("aria-pressed","false");
       inspector.replaceChildren(summary);inspector.scrollTop=0;
-      last?.focus({preventScroll:true});
+      last?.focus({preventScroll:true});reveal(last);
     },"rfLink rfBackResults");
   }
   function overview(items,title,description,history=false,term=""){
@@ -436,6 +443,7 @@ export function discovery(host,ui,q,restored){
       const refLine=h("details","rfRefFold",h("summary","","定位引用"),h("code","rfReference",ref));
       const body=box("rfBody"),modeBar=box("rfModes");
       inspector.replaceChildren(head,h("h3","rfObject",obj.title),label(subtitle.join(" · ")),refLine,modeBar,body);
+      reveal(inspector);
       const modes=[["relations","关联记录"]];
       if(can(obj,"query_board"))modes.push(["query_board","看板数据"]);
       if(can(obj,"messages"))modes.push(["messages","历史消息"]);
@@ -565,6 +573,7 @@ export function discovery(host,ui,q,restored){
           if(summary)head.append(backToResults());
           if(previous)head.append(button("返回详情",()=>openObject(previous.ref,previous),"rfLink"));
           inspector.replaceChildren(head,h("details","rfRefFold",h("summary","","定位引用"),h("code","rfReference",ref)));
+          reveal(inspector);
           if(isTask)inspector.append(label("以下是工单当时的记录，文件可能已更改。"));
           if(hit){
             const path=button([label(hit.project_title),h("h3","rfObject",hit.session_title)],()=>{
@@ -761,7 +770,7 @@ export function discovery(host,ui,q,restored){
   }
 
   query.maxLength=512;
-  searchForm.onsubmit=e=>{e.preventDefault();submit();};
+  searchForm.onsubmit=e=>{e.preventDefault();if(stacked.matches)query.blur();submit();};
 
   query.oninput=()=>{if(!query.value)clearSearch();};
   document.addEventListener("keydown",e=>{

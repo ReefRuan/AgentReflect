@@ -48,7 +48,8 @@ function engrave(columns,rows, surface){
   // 等距细线只从两个对角探出，给面板边缘留出一层浅影。
   const contours=Array.from({length:30},(_,i)=>{
     const d=i*5;
-    return `M-5 ${220-d}C90 ${210-d} 78 ${113-d} 207 ${125-d}S359 ${24-d} 506 ${5-d}`;
+    // Extend along the final tangent so the viewport clips both mirrored edges.
+    return `M-5 ${220-d}C90 ${210-d} 78 ${113-d} 207 ${125-d}S359 ${24-d} 506 ${5-d}l147 -19`;
   }).join('');
   ground.innerHTML=`<defs>
     <linearGradient id="cross-silver" gradientUnits="userSpaceOnUse" x2="23" y2="13" spreadMethod="repeat">

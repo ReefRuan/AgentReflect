@@ -1,3 +1,4 @@
+import {boardPrompt} from "./agent-prompts.js";
 import {navigate} from "./navigation.js";
 // A design preview only. Project layout will be owned by the Agent-managed configuration.
 export const taskBoardName="任务与交互";
@@ -79,8 +80,8 @@ export function projectBoards(ui,nav,project,boards,panel,separateTools,optional
     status.setAttribute("role","status");
     const copy=btn("复制调整要求",async()=>{
       const scope=newBoard||target==="看板顺序"?"项目看板目录":"「"+context+"」看板";
-      const instruction=["请调整项目「"+project.name+"」的"+scope+"。",newBoard?"请按「"+target+"」添加一个项目看板。":target==="从模板添加"?"请从模板添加面板。":(editing?"修改":"添加")+"「"+target+"」。",
-        input.value.trim(),"通过项目配置定义看板顺序和内容，保留其他设置。仅在配置缺省时使用默认解析。"].join("\n");
+      const action=newBoard?"添加项目看板，方式为「"+target+"」":(editing?"修改":"添加")+"「"+target+"」";
+      const instruction=boardPrompt(project.id,scope+" · "+action+"。\n"+input.value.trim());
       try{
         await navigator.clipboard.writeText(instruction);
         status.textContent="已复制。请粘贴到 Agent 对话中，再确认发送。";

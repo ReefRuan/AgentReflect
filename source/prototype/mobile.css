@@ -1,0 +1,197 @@
+/* Loaded last inside the dashboard shadow root. Keep wide data within its own section. */
+@media(max-width:960px){
+  :host .workspace{padding-top:16px;overflow-wrap:break-word}
+  :host :is(.workspace,#project) :is(h2,h3){letter-spacing:-.02em}
+  :host h2{font-size:22px}
+  :host :is(.line,.utilities,.pageTitle,.controls,.locationRow,.deckHeading,.pMast,.previewHead){flex-wrap:wrap;gap:8px}
+  :host :is(button,a,summary){touch-action:manipulation}
+  :host :is(.segment,.more,.quiet){min-height:38px;white-space:nowrap}
+  :host :is(input,select,textarea){max-width:100%;font-size:16px}
+  :host :is(.workspace,#project) dialog{max-width:calc(100vw - 22px);max-height:90dvh;padding:16px;overflow:auto}
+  :host :is(.tableScroll,.dmResults,.projectShelf,.calendarScroll,.historyModules>section,.pContent,.rfInspector,.rxResult){min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+  :host :is(.dmNav,.projectFacets,.pNav,.rfFilters){display:flex;flex-wrap:nowrap;max-width:100%;overflow-x:auto;gap:18px;scrollbar-width:thin}
+  :host :is(.dmNav,.projectFacets,.pNav,.rfFilters)>*{flex:none;white-space:nowrap}
+  :host .dmTools{flex-wrap:wrap;gap:8px}
+  :host .dmTools input{min-width:0;flex:1 1 145px}
+  :host .dmStorage{grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px 0}
+  :host .dmResults table{min-width:650px}
+  :host .rxStudio{grid-template-columns:minmax(0,1fr)}
+  :host .sr :is(.srFlex,.srActions,.srFoot,.srRowActions){flex-wrap:wrap;gap:8px}
+  :host .sr .srBody>.srFlex{gap:12px}
+  :host .sr .srButton{padding-inline:12px;min-height:42px}
+  :host .sr .srButton.srQuick{padding-inline:28px}
+  :host .sr .srBlank{margin:18px 0 14px;padding:30px 6px;gap:9px;text-align:center}
+  :host .sr :is(.srPrompt,.srRaw){padding-inline:12px}
+  :host .sr :is(.srPrompt,.srRaw) summary{gap:9px;font-size:14px}
+  :host .sr .srRaw summary code{font-size:11px}
+  :host .sr .srTable,:host .sr .srTable tbody{display:block}
+  :host :is(.srTable,.projectTable) thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  :host .sr .srTable tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-top:1px solid var(--line);gap:8px;padding:14px 0}
+  :host .sr .srTable tbody td{width:auto;text-align:left;border:0;padding:0;min-width:0;overflow-wrap:anywhere}
+  :host .sr .srTable tbody td:nth-child(2),:host .sr .srTable tbody td:last-child,:host .sr .srBackups tbody td{grid-column:1/-1}
+  :host .sr .srTable:not(.srBackups) td:nth-child(3){grid-area:1/2}
+  :host .sr .srTable .srCount{grid-column:1/-1}
+  :host .sr .srCount:before{content:"已采集会话　";color:var(--muted)}
+  :host .sr .srBackups td:nth-child(2):before{content:"原始路径"}
+  :host .sr .srBackups td:nth-child(3):before{content:"备份位置"}
+  :host .sr .srBackups td:before{font-size:12px;color:var(--muted)}
+
+  /* Overview */
+  :host .overview>.boardIndex{position:relative;top:auto;align-items:flex-start;padding:8px;margin:0 0 16px}
+  :host .overview .scopeStrip{display:flex;flex-wrap:wrap;min-width:0;gap:6px;padding:0}
+  :host .scopeStrip .scopeDates{order:2;flex:1 0 100%;min-width:0;justify-content:space-between;gap:3px}
+  :host .scopeStrip .scopeQuick{order:3;gap:4px}
+  :host .scopeStrip .scopeReset{order:4}
+  :host .scopeStrip .scopeLabel{display:none}
+  :host .overview .boardIndex .panels{margin:0;padding:0}
+  :host .overview .boardRail{display:none}
+  :host .overview :is(.history,.historyModules,.comparisonBody,.calendarBody,.pulseBody,.mixBoard){grid-template-columns:minmax(0,1fr);min-width:0}
+  :host .overview .agentGrid{grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));gap:12px}
+  :host .overview .agentGrid .cloudSlot{flex-wrap:wrap;gap:8px}
+  :host([data-skin]) .overview .facts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+  :host .overview .facts>*{min-width:0}
+  :host .overview .panelPicker{max-width:calc(100vw - 60px)}
+  /* Project directory */
+  :host .projectControls .projectFacets{flex-basis:100%;flex-wrap:wrap;gap:4px}
+  :host .projectControls :is(.search,.selector){flex:1 1 120px;min-width:0}
+  :host .projectKey{flex-wrap:wrap;gap:8px}
+  :host .projectList :is(.projectTable,tbody){display:block;width:100%}
+  :host .projectTable .projectRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;border-top:1px solid var(--line);padding:16px 0}
+  :host .projectTable .projectRow>:is(th,td){width:auto;min-width:0;padding:0;border:0;text-align:left;grid-column:1/-1}
+  :host .projectTable .projectRow td:is(:nth-child(3),:nth-child(4)){grid-column:auto}
+  :host .projectRow td:nth-child(3):before{content:"主会话"}
+  :host .projectRow td:nth-child(4):before{content:"子 Agent"}
+  :host .projectRow td:nth-child(5):before{content:"近 14 天更新"}
+  :host .projectRow td:before{font-size:12px;color:var(--muted)}
+  :host .projectRow :is(.latestSession,.identity){min-height:40px}
+  :host .projectRow .projectActions{justify-content:space-between}
+  :host #project .sessionBrowser{grid-template-columns:minmax(0,1fr);height:auto}
+  :host #project .sessionRail{max-height:45dvh;border-right:none;border-bottom:1px solid var(--line)}
+  :host #project .sessionPreview{min-width:0;height:auto}
+  :host #project .previewMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* Start at the latest date without reversing chronological order. */
+  :host .projectTimeline .activityGrid{overflow-x:auto;overscroll-behavior-x:contain;direction:rtl;padding-block:3px}
+  :host .activityGrid :is(.activityDays,.activityRow){direction:ltr;min-width:max-content;grid-template-columns:108px repeat(28,36px) 40px}
+  :host .activityGrid :is(.activityName,.activityDays strong){position:sticky;left:0;z-index:1;align-self:stretch;display:flex;align-items:center;background:var(--skin-base,#fff);margin:0;padding-right:6px;line-height:36px}
+  :host .activityGrid .activityCell{height:36px}
+  :host .activityDetail .activityLinks{grid-template-columns:minmax(0,1fr)}
+  /* Reflection */
+  :host .rfTitle,:host .rfInfo,:host .rfLine{flex-wrap:wrap;gap:8px}
+  :host .rfTitle .rfScopes{width:100%;display:flex}
+  :host .rfScopes .rfScope{flex:1}
+  :host .rfIdle .rfPersonal{margin:34px auto 76px}
+  :host .rfPage .rfSearch{gap:6px;padding:6px;border-radius:10px}
+  :host .rfSearch :is(kbd,.rfLens){display:none}
+  :host .rfSearch .rfFind{font-size:13px;max-width:38%;padding:6px 2px}
+  :host .rfSearch .rfSubmit{padding:8px 12px}
+  :host .rfPage .rfLayout{grid-template-columns:minmax(0,1fr);height:auto;min-height:0}
+  :host .rfDirectory{max-height:48dvh}
+  :host .workspace .dmNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 6px;padding-bottom:6px;margin-bottom:16px;overflow:visible}
+  :host .dmNav :is(a,.dmLineage){text-align:center;margin:0;padding:10px 0;font-size:13px;min-height:40px}
+  :host .dmNav .dmLineage{border:0;color:var(--muted);background:transparent}
+  :host .dmNav a[aria-current]{background:var(--skin-raised,#efefeb);border-radius:6px 6px 0 0}
+  :host .dmResults .dmTable :is(th,td){padding-inline:8px}
+  :host .sr .srBlank p{max-width:27em;text-wrap:balance}
+  :host .sr .srDialog :is(input,select),:host .sr .srEditor{font-size:16px;min-width:0}
+  :host .sr .srField{grid-template-columns:minmax(0,1fr)}
+  :host .sr .srDialog{width:calc(100vw - 24px)}
+  :host .rfScope,:host .rfSubmit,:host .rfBrowse,:host .projectFacet{min-height:40px}
+  :host .rfSearch .rfSubmit{white-space:nowrap}
+  :host .rfQuery::placeholder{text-overflow:ellipsis}
+  :host :is(.projectKey,.projectActions){gap:6px}
+  :host .projectRow .projectActions :is(button,a){display:inline-flex;align-items:center;min-height:40px;padding-inline:8px}
+  :host .overview .facts .fact{white-space:normal;overflow-wrap:anywhere;min-width:0}
+  :host .overview .fact .dim{white-space:normal}
+  :host .overview>.boardIndex{display:block}
+  :host .overview>.boardIndex .panels{position:absolute;right:8px;top:8px}
+  :host([data-skin]) .overview>.boardIndex .scopeStrip{gap:4px 6px;padding:0}
+  :host([data-skin]) .overview>.boardIndex :is(.scopeClient,.scopeDates,.scopeQuick,.panels):before{display:none}
+  :host .overview .scopeStrip .homeLayout{margin:0 44px 0 auto}
+  :host .overview .scopeStrip .scopeClient{max-width:calc(100% - 135px);min-width:0}
+  :host .overview .scopeStrip .scopeAgent{min-width:0;width:100%;text-overflow:ellipsis;font-size:14px}
+  :host .overview .scopeStrip .scopeDates{padding:0;gap:2px;flex-wrap:wrap;justify-content:space-evenly}
+  :host .scopeStrip .scopeDate{min-width:0;min-height:39px}
+  :host .scopeStrip .scopeWhen{min-width:auto;padding:0 4px;border:0;font-size:12px}
+  :host .scopeStrip .scopeQuick button{min-height:38px}
+  :host .scopeStrip .scopeReset{margin-left:auto}
+  :host .overview .deckHeading,:host .overview .line{flex-wrap:wrap}
+  :host .overview .historyModules>.clientDeck{overflow:visible}
+  :host .overview .compactDeck .agentCard{min-width:0;padding:16px 14px 12px}
+  :host .overview .agentGrid .cardHeader{gap:6px}
+  :host .overview .agentGrid .cardHeader:before{margin:0;flex:1}
+  :host .overview .agentGrid .cardState{white-space:nowrap}
+  :host .overview .agentGrid .cardSerial{font-size:10px}
+  :host .overview .agentGrid .cardMeasures{flex-wrap:wrap}
+  :host .overview .panelPicker{right:0}
+  :host .overview .deckSettings{max-width:calc(100vw - 52px)}
+  :host #project .railUsage{flex-wrap:wrap;white-space:normal}
+}
+@media(max-width:360px){
+  :host .overview .agentGrid .cardSerial{display:none}
+  :host .workspace .dmNav{gap:2px}
+  :host .dmNav :is(a,.dmLineage){font-size:12px}
+  :host .scopeStrip .scopeDateText:after{display:none}
+}
+
+@media(max-width:960px){
+  /* The expanded card owns a row even with four or five registered clients. */
+  :host([data-skin]) .overview .agentGrid.compactDeck:is(.fourClients,.fiveClients,.hasExpanded){
+    grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr))
+  }
+  :host .overview .compactDeck.fiveClients:not(.hasExpanded) .agentCard:not(.cloudSlot){grid-column:auto}
+  :host .overview .agentGrid.hasExpanded .agentCard.isExpanded{grid-template-columns:minmax(0,1fr);padding:0}
+  :host .overview .agentCard.isExpanded :is(.cardFace,.cardActivity,.clientActivity){padding:14px;min-width:0;border-left:0}
+  :host .agentCard.isExpanded :is(.cardScope,.line,.utilities){flex-wrap:wrap}
+  :host .overview .agentCard.isExpanded :is(.columns,.clientSplit){grid-template-columns:minmax(0,1fr)}
+  :host .agentCard.isExpanded .clientDisk{padding:0;border:0}
+  :host .overview .projectShelf .usageScroll{overflow-x:auto;overscroll-behavior-x:contain}
+  :host .overview .projectShelf .usageTable{min-width:860px}
+  :host .overview .usageTable :is(th,td):first-child{width:110px;position:sticky;left:0;background:var(--skin-panel,#fff);z-index:1;padding-inline:6px}
+  :host .overview .usageTable :is(th,td):nth-child(2){width:124px;padding-inline:4px}
+  :host .overview .usageTable :is(th,td):last-child{width:128px}
+  :host .overview .usageTable .usageClientName{padding-left:6px}
+  :host .overview .agentCard.isExpanded .cardActivity :is(.chart,.rank){padding-inline:0}
+  :host .usageTable :is(.usageIndex,.usageTrack){display:none}
+  :host .usageTable .usageMeter{display:flex;justify-content:flex-end}
+  :host .projectShelf .usageFoot{flex-wrap:wrap}
+  :host #project .sessionRail{position:static;padding-right:0;max-height:none}
+  :host #project .bubbleList{max-height:36dvh;overflow-y:auto}
+  :host #project .railCount{min-width:30px}
+  :host #project .railToggle{min-height:40px}
+  :host #project .sessionNav{flex-wrap:wrap;gap:0 16px;justify-content:flex-start}
+  :host #project .sessionNav a{flex:none;min-height:44px}
+  :host #project .handoffHeading{flex-wrap:wrap;gap:10px}
+  :host #project .sessionBrief .briefAside{border-left:none;padding-left:0;margin-left:0}
+  :host .rfPage .rfLayout .rfInspector{overscroll-behavior-y:auto;scroll-margin-top:12px}
+  :host .rfPage .rfResults{overscroll-behavior-y:auto}
+  :host .rfPage :is(.rfLink,.rfFilter,.rfSubmit,.rfButton,.rfQuery){min-height:42px}
+  :host .rfPage .rfDialog{max-height:90dvh;overflow:auto}
+  :host .rfDialog .rfPolicyList{max-height:45dvh;overscroll-behavior-y:auto}
+  :host .rfDialog .rfPolicy label{min-height:42px}
+  :host .rfDialog input.rfPolicyFilter{height:42px;font-size:16px}
+}
+@media(max-width:600px){
+  :host .overview .history .historyModules :is(.calendarBody,.pulseBody,.customList){grid-template-columns:minmax(0,1fr)}
+  :host .overview .agentGrid .cardScope{flex-wrap:wrap}
+  :host .rfPage .rfSearch{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  :host .rfPage .rfSearch .rfFind{max-width:100%;font-size:16px;min-width:0;min-height:42px}
+  :host .rfPage .rfSearch .rfQuery{grid-column:1;width:100%}
+  :host .rfDialog .rfPolicy{flex-direction:column;align-items:stretch;gap:0;padding:6px 0}
+  :host .rfPolicy>.dim{padding-left:27px}
+  :host .dmResults .dmTable:has(.dmActions),:host .dmTable:has(.dmActions) tbody{display:block;min-width:0;width:100%}
+  :host .dmTable:has(.dmActions) thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  :host .dmTable:has(.dmActions) tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
+  :host .dmResults .dmTable:has(.dmActions) td{padding:0;min-width:0;width:auto;border:none;white-space:normal;overflow-wrap:anywhere;text-align:left}
+  :host .dmTable:has(.dmActions) td:is(:first-child,:last-child){grid-column:1/-1}
+  :host .dmTable:has(.dmActions) td:nth-child(5):before{content:"行数 ";color:var(--muted)}
+  :host .dmTable .dmActions{flex-wrap:wrap;justify-content:flex-start}
+  :host .dmActions a{display:inline-flex;align-items:center;min-height:42px}
+}
+@media(max-width:600px){
+  :host .overview .sourceBoard>.line>.utilities{flex-wrap:wrap;min-width:0;gap:6px}
+  :host .overview .sourceBoard .segmented{display:flex;flex-wrap:wrap;max-width:100%}
+  :host .overview .clientDetails .clientCoverage{width:100%}
+  :host .overview .calendar[data-weeks="13"] .yearGrid{gap:3px}
+  :host .overview .pulseDates span:nth-child(even):not(:last-child){display:none}
+  :host #project .briefAside{border-left:0;border-top:1px solid var(--edge);padding:16px 0 0}
+}

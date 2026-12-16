@@ -33,7 +33,13 @@ for name in ("INSTALL", "SOURCES", "DASHBOARD", "HANDOFF"):
     if name in ("INSTALL", "DASHBOARD"):
         assert prompt.strip() in guide
     if name == "INSTALL":
-        assert prompt.strip() in (source / "prototype/source-registry.js").read_text(encoding="utf-8")
+        # Installation stays in the guide and README. A running instance needs management.
+        registry = (source / "prototype/source-registry.js").read_text(encoding="utf-8")
+        prompts = (source / "prototype/agent-prompts.js").read_text(encoding="utf-8")
+        assert prompt.strip() not in registry + prompts and "text.value=managePrompt()" in registry
+        assert "## 常见问题" in (docs / "CONFIGURATION.md").read_text(encoding="utf-8")
+        for entry in ("README.md", "docs/GUIDE.md", "CONFIGURATION.md", "DASHBOARDS.md", "prompts/DASHBOARD.md"):
+            assert entry in prompts and (ROOT / entry if entry == "README.md" else docs / entry.removeprefix("docs/")).is_file()
         assert "git rev-parse --show-toplevel" in prompt and "不推送" in prompt
         assert prompt.strip() in (ROOT / "README.md").read_text(encoding="utf-8")
 print(f"{len(files)} documents checked, four prompts verified")

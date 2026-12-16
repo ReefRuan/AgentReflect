@@ -273,7 +273,7 @@ class Apollo(Handler):
     def do_POST(self):
         if self.path == "/api/v1/local/sources":
             return self.source_registry()
-        if self.path in ("/api/v1/query", "/api/v1/reflection", "/api/v1/reflection/agent"):
+        if self.path in ("/api/v1/local/drawing", "/api/v1/query", "/api/v1/reflection", "/api/v1/reflection/agent"):
             if not self.allowed() or self.headers.get_content_type() != "application/json":
                 return self.reply(403, {"error": "仅支持本机同源 JSON 查询"})
             if (self.headers.get("Transfer-Encoding") or
@@ -285,6 +285,13 @@ class Apollo(Handler):
                     return self.reply(413, {"error":"请求须在 64 KiB 以内"})
                 self.connection.settimeout(10)
                 body = datasets.decode(self.rfile.read(length))
+                if self.path == "/api/v1/local/drawing":
+                    if (self.headers.get("Origin") != "http://" + self.headers.get("Host", "")
+                            or self.headers.get("X-AR-Action") != "drawing"):
+                        return self.reply(403, {"error": "仅限本机绘画看板"})
+                    import drawing_review
+                    return self.dataset_reply(lambda: drawing_review.query(
+                        self.server, datasets.Request(self.server).index, body))
                 if self.path != "/api/v1/query":
                     agent = self.path.endswith("/agent")
                     local_ui = self.headers.get("Origin") == "http://" + self.headers.get("Host", "")
@@ -375,6 +382,7 @@ if __name__ == "__main__":
                         help="Opt in to a trusted private JSON table. Repeat for multiple tables.")
     parser.add_argument("--datasets",type=Path,help="Local declarative dataset definitions")
     parser.add_argument("--boards",type=Path,help="Optional local declarative board configuration (read only)")
+    parser.add_argument("--drawing-library", type=Path, help="Trusted local drawing.v1 packets by project and session")
     args = parser.parse_args()
     use_rust = args.codex_engine == "rust" or (args.codex_engine == "auto" and DEFAULT_MASTER.is_file())
     if use_rust and not os.access(DEFAULT_MASTER, os.X_OK):
@@ -417,6 +425,7 @@ if __name__ == "__main__":
         server.daily_views = daily_views
         server.boards = Path(os.path.abspath(args.boards)) if args.boards is not None else None
         server.master = Master(db=args.core_db or args.master_db,socket=args.master_socket)
+        server.drawing_library = args.drawing_library
         server.codex_home = homes[0]
         server.codex_index = index_reader
         server.catalog = Catalog(connectors(*homes), Library(default_path()))

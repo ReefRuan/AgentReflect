@@ -1,3 +1,4 @@
+import {managePrompt} from "./agent-prompts.js";
 import {hasInventory} from "./management.js";
 import {glyph} from "./agent-cards.js";
 import {agentNames} from "./client-names.js";
@@ -42,7 +43,7 @@ export function quickRegistration({h,box,button},run){
 export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState,quickStart=false},legacy=null){
   host.classList.add("sr");
   const backupPage=!!legacy;
-  let state,modal,promptPanel,loading=false;
+  let state,modal,loading=false;
   const feedback=h("div","srFeedback");
   feedback.setAttribute("role","status");
   const content=box("srBody");
@@ -91,6 +92,7 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
   }
   // Keep the disclosure outside the refreshed table so a scan cannot discard a draft.
   const raw=h("details","srRaw");
+  const promptPanel=backupPage?null:createAgentPrompt();
   const summary=h("summary","",h("strong","","Raw 配置"),h("code","","agentreflect.toml"));
   const editor=h("textarea","srEditor");
   editor.setAttribute("aria-label","TOML 原文");
@@ -439,40 +441,26 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
       h("h3","","连接本机的 Agent"),note(state.collection?"自动注册默认目录中找到的客户端，立即应用配置并采集。":"注册默认目录中找到的客户端，重启此实例后采集。"),rows.length?null:quick);
     content.replaceChildren(head,...(notice?[notice]:[]),rows.length?table:empty,
       note("原始文件清单包含已索引的文件和归档记录，支持 Codex、DSH 和 Cursor。停用后保留原始记录。"));
-    if(!raw.isConnected)host.append(raw);
+    if(!raw.isConnected)host.append(raw,promptPanel);
     syncRaw();readRaw();
   }
-  function showAgentPrompt(){
-    if(!promptPanel){
-      const text=h("textarea","srPromptText");
-      text.readOnly=true;
-      text.setAttribute("aria-label","Agent 安装与接入提示词");
-      text.value=`当前页面 ${location.origin}/apollo.html?view=protection&tab=sources
-
-请在本机安装或检查 Agent Reflect，让我能在总览看到已授权的本机用量。先确认系统、处理器架构和已有实例。已有可用实例就复用，保留原配置、历史和备份，不停其他服务。已有本地便携 ZIP 就校验后直接安装，无需联网查找。缺包时再到 https://github.com/ReefRuan/AgentReflect/releases 下载对应平台的便携包，找不到就向我要，不用第三方镜像。
-
-源码版以同时包含 README.md、docs/GUIDE.md 和 source/ 的目录为产品根，提示词在 docs/prompts/。便携包的文档在 app/docs/。若源码位于 Git 仓库中，先用 git rev-parse --show-toplevel 核对仓库根。进入产品子目录仍会共用外层 Git 历史。只做本地安装与验证，不复制外层目录，不提交、不推送、不修改远程地址。
-
-阅读产品 README 和安装指南（源码版 docs/INSTALL.md，便携包 app/docs/INSTALL.md）。ZIP 核对摘要后解压到新目录，Windows x64 双击 start.cmd，Mac 运行启动.command，Linux 运行 sh start.sh。源码版按指南构建并启动。首次安装使用空闲端口，只监听本机，不注册系统服务。使用实际用户环境，不把演示 HOME 当成真实数据源。
-
-先核对我授权读取的客户端范围。范围不明确时先问我，不自行读取个人历史。可用 ark source discover 核对默认位置。授权全部默认来源后，在「数据管理 → 数据源」点一次「一键注册数据源」，等待自动应用。只授权部分来源就逐个手动注册并应用。保留原有停用项和自定义路径。无需 MCP，不修改反射授权。
-
-核实采集会话数和总览，空白时检查实例、路径、权限、索引和日期筛选。不要把路径已找到当成采集成功。只做演示时，按独立示例验证两条会话合计 37 Token，不把示例接入个人实例。最后告诉我网址、版本、配置位置、各来源状态、停止和重启方法。不要上传数据或展示对话正文。`;
-      const status=h("span","srNote");
-      status.setAttribute("role","status");
-      const copy=action("复制提示词",async()=>{
-        try{
-          await navigator.clipboard.writeText(text.value);
-          status.textContent="已复制，可粘贴给 Agent";
-        }catch{
-          text.focus();text.select();
-          status.textContent="已选中全文，请用 ⌘C 或 Ctrl+C 复制";
-        }
-      });
-      promptPanel=h("details","srPrompt",h("summary","","让 Agent 帮我安装和配置"),text,box("srActions",copy,status));
-      content.before(promptPanel);
-    }
-    promptPanel.open=true;
+  function createAgentPrompt(){
+    const text=h("textarea","srPromptText");
+    text.readOnly=true;
+    text.setAttribute("aria-label","Agent 接手与管理提示词");
+    text.value=managePrompt();
+    const status=h("span","srNote");
+    status.setAttribute("role","status");
+    const copy=action("复制提示词",async()=>{
+      try{
+        await navigator.clipboard.writeText(text.value);
+        status.textContent="已复制，可粘贴给 Agent";
+      }catch{
+        text.focus();text.select();
+        status.textContent="已选中全文，请用 ⌘C 或 Ctrl+C 复制";
+      }
+    });
+    return h("details","srPrompt",h("summary","",h("strong","","让 Agent 管理实例和添加看板")),text,box("srActions",copy,status));
   }
   async function registerDetected(){
     if(loading||applying||dirty()||saving)return;
@@ -480,7 +468,8 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
     loading=true;
     content.inert=true;
     raw.inert=true;
-    showAgentPrompt();
+    promptPanel.open=true;
+    feedback.classList.add("srWaiting");
     feedback.textContent="正在检查本机默认目录…";
     try{
       const update=await request({action:"register",revision:state.revision});
@@ -497,7 +486,10 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
         feedback.prepend(note(result));
       }else feedback.textContent=result;
     }catch(error){if(!signal.aborted)failure(feedback,error);}
-    finally{loading=false;content.inert=false;raw.inert=false;}
+    finally{
+      feedback.classList.remove("srWaiting");
+      loading=false;content.inert=false;raw.inert=false;
+    }
   }
   function registerSource(){
     const windows=/^[A-Za-z]:[\\/]/.test(state.backup_root||"");

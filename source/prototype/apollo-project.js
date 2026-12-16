@@ -13,6 +13,7 @@ import {atlas,atlasParams,modeOwner,migrateProjectView} from "./apollo-atlas.js"
 import {collaboration,collabParams} from "./collaboration.js";
 import {capabilityCoverage} from "./capability-preview.js";
 import {projectBoards,taskBoardName,taskBoardPreference} from "./project-boards.js";
+import {boardPicker,enabledBoards,renderBoard} from "./session-boards.js";
 import {sessionBrowser,sessionRail} from "./session-browser.js";
 import {preservePath} from "./apollo-path.js";
 
@@ -65,7 +66,7 @@ export async function projectHome(ui) {
   const playback=events||revisions;
   const trend=panel==="distribution"&&q.get("trend")==="1";
   const work=panel==="work"&&!id&&!revisions;
-  const section=["skills","events","agents","context"].includes(q.get("section"))?q.get("section"):"brief";
+  let section=id&&/^board-[a-z][a-z0-9-]{1,40}$/.test(q.get("section"))?q.get("section"):["skills","events","agents","context"].includes(q.get("section"))?q.get("section"):"brief";
   const inclusive=q.get("delegated")==="1";
   const api=new URLSearchParams();
   if(q.get("archived")==="1")api.set("archived","1");
@@ -121,6 +122,9 @@ export async function projectHome(ui) {
     return;
   }
   const project=data.projects.find(p=>p.id===data.project);
+  const extras=id?enabledBoards(data.project):[];
+  const custom=extras.find(t=>"board-"+t.id===section);
+  if(!custom&&section.startsWith("board-"))section="brief";
   const includeArchived=api.has("archived")||data.sessions.some(s=>s.archived);
   if(includeArchived&&!api.has("archived")){
     q.set("archived","1");
@@ -503,6 +507,7 @@ export async function projectHome(ui) {
       content.append(link("上级对话 · "+parent.name,parentLink(parent)+"&section="+section,"pParent"));
     }
     const tabs=[["brief","会话摘要"],["events","事件轨迹"],["context","上下文复盘"],["skills","会话能力"],["agents","子 Agent"]];
+    tabs.push(...extras.map(t=>["board-"+t.id,t.title]));
     const nav=el("nav","sessionNav",tabs.map(([key,label])=>{
       const a=link(label,sessionUrl(key));
       a.dataset.section=key;
@@ -510,7 +515,10 @@ export async function projectHome(ui) {
       return a;
     }));
     nav.setAttribute("aria-label","对话深度反射");
-    content.append(nav);
+    const picker=boardPicker(ui,project,active,sessionUrl,section);
+    nav.append(picker.add);
+    content.append(nav,picker.menu);
+    if(custom)content.append(renderBoard(ui,custom,active,project));
     animateNavigation(nav,q=>q.get("section")||"brief","section",null,ui.previous);
     const scope=data.sessions.filter(s=>s.review);
     if(section==="brief") summary(scope);

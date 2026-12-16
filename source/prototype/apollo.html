@@ -68,6 +68,20 @@ header .projectLinks button:hover,.authorCard a:hover{color:var(--ember);text-de
 .authorCard p,.authorCard button{font-size:13px;color:var(--skin-muted,var(--muted))}
 .authorCard p{margin:10px 0 20px;line-height:1.65}
 .authorCard a span{color:var(--ember);font-size:13px}
+@media(min-width:961px){
+  header .projectLinks{gap:12px;line-height:1.2}
+  header .projectLinks a,[data-skin="dark"] header .projectLinks a{
+    background:var(--skin-raised,#f5f6f7);color:var(--skin-text,var(--ink));border:1px solid var(--skin-line,var(--line));border-radius:7px
+  }
+  header .projectLinks a:hover{background:var(--skin-hover,#eee);box-shadow:none;filter:none}
+  header .projectLinks a .supportStar{color:#bb6906}
+  [data-skin="dark"] header .projectLinks a .supportStar{color:#f5c66c}
+  header .projectLinks button{height:34px;color:var(--skin-muted,var(--muted));font-weight:500}
+}
+@media(min-width:961px) and (max-width:1149px){
+  header .projectLinks a span{font-size:0;gap:0;border:0;padding:0}
+  header .projectLinks a>svg{display:none}
+}
 </style>
 <link rel="stylesheet" href="apollo-team-nav.css">
 <link rel="stylesheet" href="lineage.css">

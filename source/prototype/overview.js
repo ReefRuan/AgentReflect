@@ -1,3 +1,4 @@
+import {boardPrompt} from "./agent-prompts.js";
 import {bindDatasets,recipeInput} from "./board-datasets.js";
 import {agentBoards} from "./dataset-client.js";
 import {readConfig,validate,inspection} from "./recipes.js";
@@ -54,10 +55,8 @@ export function customShelf({h,box,link,label,board,button},signal,state){
   return panel;
 }
 
-// Local draft only. Keep the Agent instructions independent of the picker controls.
-const overviewPrompt="请帮我管理 Agent Reflect 的总览看板。先了解当前看板和我的调整需求，检查项目版本、看板管理 Skill 和 CLI 是否可用。若需更新项目或从 Git 安装 Skill，请先与我确认来源和变更范围。保留无关设置，完成后说明改动和验证结果。";
-
 export function boardPicker({h,box,button}){
+  const overviewPrompt=boardPrompt();
   const trigger=h("summary","plusIcon");
   trigger.title="管理看板";
   trigger.setAttribute("aria-label",trigger.title);

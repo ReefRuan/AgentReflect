@@ -2,7 +2,7 @@
 
 ## 已下载 ZIP
 
-核对版本和 SHA256 后解压到新目录，保留整个 Agent Reflect 文件夹。Windows x64 先全部提取并双击 start.cmd，Mac 双击「启动.command」，Linux 在解压目录执行 `sh start.sh`。直接运行便携包无需 GitHub CLI。打开终端显示的本机网址，按 Ctrl+C 退出。
+核对版本和 SHA256 后解压到新目录，保留整个 Agent Reflect 文件夹。Windows x64 先全部提取并双击 start.cmd，Mac 双击「启动.command」，Linux 在解压目录执行 `sh start.sh`。直接运行便携包无需 GitHub CLI。Windows 下载中断、附件混淆或校验失败时，参见[Windows x64 下载和校验](../docs/INSTALL.md#windows-x64)。打开终端显示的本机网址，按 Ctrl+C 退出。
 
 ## 已克隆源码
 

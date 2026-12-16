@@ -52,7 +52,7 @@ export function styleView(root,names){
   const host=root.host;
   if(host.id==="teamView"){
     host.dataset.skin=document.documentElement.dataset.skin;
-    names=[...names,"dark-layout"];
+    names=[...names,"dark-layout","mobile"];
   }
   host.style.visibility="hidden";
   const reveal=()=>host.style.removeProperty("visibility");

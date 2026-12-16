@@ -189,7 +189,7 @@ export function projectUsage(ui,{picker,projects,directoryRead,selection,filters
     more.textContent=state.all?"收起":"查看全部 "+fmt(items.length)+" 个项目";
   }
   paint();
-  panel.append(table,foot);
+  panel.append(box("usageScroll",table),foot);
   if(!agent||agent==="codex"){
     const available=selection.projects.filter(p=>!p.missing&&p.rows.length);
     if(available.length)panel.append(volume(ui,available,sessionURL,signal,volumeState,range).details);
