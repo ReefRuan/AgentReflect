@@ -1,0 +1,64 @@
+.homeLayout{gap:2px;flex:none}
+.overview .deckHeading .deckManager{margin-left:auto}
+.homeLayout .segment{font-size:0;line-height:0;display:flex;align-items:center;justify-content:center;width:32px;height:28px;padding:0}
+.homeLayout button:before{content:"";width:16px;height:14px;background:linear-gradient(currentColor 0 44%,transparent 44% 56%,currentColor 56%)}
+.homeLayout button[data-columns="2"]:before{mask:linear-gradient(90deg,var(--skin-text,#000) 0 42%,transparent 42% 58%,var(--skin-text,#000) 58%)}
+.overview .historyModules[data-columns="2"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.overview .history .historyModules[data-columns="2"]>section:not(.clientDeck){grid-column:1/-1;min-width:0;container-type:inline-size;padding:18px}
+.overview .historyModules[data-columns="2"]>.clientDeck{grid-column:1/-1}
+.overview .historyModules[data-columns="2"]>section:only-child{grid-column:1/-1}
+@container(max-width:740px){
+  .history .historyModules :is(.line,.utilities,.calendarTools,.calendarFoot,.heatKey,.pulseFoot){flex-wrap:wrap;gap:9px}
+  .history .historyModules .calendarBody,.history .historyModules .calendar[data-weeks="13"] .calendarBody{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  .history .calendarBody .calendarScroll{grid-column:1/-1;min-width:0}
+  .history .calendarBody .yearGrid{margin:auto}
+  .history .calendar[data-weeks="53"] .yearGrid{min-width:675px}
+  .history .calendar[data-weeks="53"] .dayInstrument{grid-column:1/-1}
+  .history .dayInstrument{padding:12px}
+  .history .calendarBody .rankDay{gap:7px}
+  .history .pulseBody,.history .comparisonBody,.history .customList{grid-template-columns:minmax(0,1fr);gap:16px}
+  .history .pulseFrame{grid-template-columns:54px minmax(0,1fr);column-gap:6px}
+  .history .pulseDates span{font-size:11px}
+  .history .pulsePanel{padding:14px}
+  .history .pulseReading{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+  .history .pulseReading>.line:first-child,.history .pulseReading>.pulseValue{grid-column:1/-1}
+  .history .pulseReading .pulseRow{padding:4px 0;gap:5px}
+  .history .comparisonBody .clientReadout{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding:10px 14px}
+  .history .comparisonBody .clientReadout>.dim{margin:0}
+  .history .tableScroll{overflow-x:auto;max-width:100%}
+  .history .comparisonBody .tableScroll{margin:0 0 5px}
+  .history .sourceBoard .shareMatrix{grid-template-columns:minmax(0,1fr) repeat(var(--sources),minmax(0,1fr));gap:8px}
+  .history .shareMatrix>:nth-child(2){display:none}
+  .history .shareMatrix .shareStrip{grid-column:1/-1;height:5px;position:relative}
+  .history .shareMatrix strong{grid-column:1;grid-row:span 2;align-self:start}
+  .history .shareMatrix .shareStrip{grid-column:2/-1}
+  .history .shareName .seriesKey,.history .shareMatrix strong{font-size:13px}
+}
+@container(max-width:740px){
+  .history .pdSample{grid-template-columns:max-content 1fr 75px 73px;gap:6px;font-size:12px}
+  .history .pdSample .dim,.history .pdBin .dim{font-size:12px}
+}
+/* Only pair complementary views. A hidden partner leaves the other chart full width. */
+.overview .history .historyModules[data-columns="2"]>section:is(
+  .calendar:has(+.pulseBoard:not([hidden])),.calendar:not([hidden])+.pulseBoard
+){grid-column:auto}
+@container(max-width:740px){
+  .history .pulseBoard .areaBody{grid-template-columns:minmax(0,1fr);gap:12px}
+  .history .pulseBoard .areaFrame{min-height:240px}
+  .history .calendarSourcePicker{max-width:190px}
+  .history .pdHistory .line{flex-wrap:wrap}
+}
+
+.overview.workspace{padding-top:12px}
+.overview>.boardIndex{margin-bottom:10px}
+.overview .history .historyModules>.clientDeck{padding-block:9px 6px}
+.overview .compactDeck .cardProfile{margin:9px 0}
+.overview .compactDeck .cardMeasures{margin-bottom:9px}
+.overview .history .deckHeading{margin-bottom:8px}
+.overview .historyModules>section{scroll-margin-top:104px}
+
+/* Keep the user's card order when several activity panels are open together. */
+.overview .agentGrid:not(.compactDeck) .agentCard.isExpanded{order:0}
+.overview .agentGrid:not(.compactDeck) .isExpanded .cardTiming{
+  display:flex;flex-wrap:wrap;gap:5px 12px;border-top:1px solid var(--rule)
+}

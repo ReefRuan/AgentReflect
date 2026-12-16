@@ -1,0 +1,71 @@
+#project .pNav.projectBoards{gap:clamp(14px,2.8vw,42px)}
+#project .projectBoards>a:last-child,#project .projectBoards .panelTools{margin-left:auto}
+#project .projectBoards .panelTools+a:last-child{margin-left:0;padding-left:20px;border-left:1px solid var(--edge)}
+#project>.panelAdd{margin-top:16px}
+.boardAdd,.boardClose,.boardEdit,.boardCopy{min-height:44px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.boardClose{width:44px;font:400 22px/1 system-ui;padding:0;border-radius:6px}
+#project .boardAdd,#project .panelAdd{display:inline-flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap;font-size:14px;font-weight:550}
+#project .boardAdd{min-height:34px;padding:4px 12px 4px 6px;border-radius:8px;margin-left:-10px;color:var(--ember);background:var(--skin-raised,#fff4eb);border:1px solid var(--skin-tint,#f5d2bb)}
+.boardPlus{display:block;position:relative;flex:none;width:22px;height:22px;border-radius:6px;background:#f75c11;color:var(--skin-panel,#fff);box-shadow:inset 0 1px 0 #ff995d,0 1px 2px #a9470f22}
+.boardPlus:before,.boardPlus:after{content:"";position:absolute;background:currentColor;inset:10px 5px;border-radius:1px}
+.boardPlus:after{transform:rotate(90deg)}
+#project .boardAdd:hover,#project .boardAdd:focus-visible{background:var(--skin-tint,#ffe9d8);border-color:var(--skin-tint,#eeae7c)}
+:is(#project .coGrid,#project)>.panelAdd{width:100%;min-height:60px;border:1px dashed var(--skin-edge,#bbbcb4);background:linear-gradient(90deg,var(--skin-panel,#fcfcfa),var(--skin-raised,#f8f8f5),var(--skin-panel,#fcfcfa));border-radius:10px;color:var(--skin-muted,#565950)}
+:is(#project .coGrid,#project)>.panelAdd:hover,:is(#project .coGrid,#project)>.panelAdd:focus-visible{background:var(--skin-raised,#fff5ec);border-color:#ee8950;color:var(--ember)}
+@media(prefers-reduced-motion:no-preference){
+ #project :is(.boardAdd,.panelAdd),.boardPlus{transition:background-color .16s,border-color .16s,transform .18s}
+ #project :is(.boardAdd,.panelAdd):hover .boardPlus{transform:scale(1.12)}
+ #project :is(.boardAdd,.panelAdd):active .boardPlus{transform:scale(.92)}
+}
+.boardEdit{margin-left:clamp(-20px,-1.4vw,-6px);gap:7px;font-size:14px}
+.boardPen{position:relative;width:14px;height:5px;border:1.4px solid currentColor;transform:rotate(-45deg);border-radius:1px}
+.boardPen:after{content:"";position:absolute;right:100%;top:-1px;border-block:2.3px solid transparent;border-right:4px solid currentColor;margin-right:2px}
+.boardDialog{width:min(528px,94vw);max-height:90dvh;padding:20px 26px 24px;color:var(--skin-text,#1d1e1c);background:var(--skin-panel,#fff);border-radius:12px;box-shadow:0 20px 80px #1c1c1826}
+.boardDialog h2{font-size:22px}
+.boardTop,.boardSource,.boardFooter{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.boardSource{justify-content:flex-start;flex-wrap:wrap;margin:6px 0 12px}
+.boardSource span{background:var(--skin-raised,#fff1e6);color:var(--ember);padding:2px 7px;border-radius:4px;font-size:12px}
+.boardDialog h3,.boardLabel{display:block;font-size:14px;font-weight:550;margin:18px 0 8px}
+.boardChoices{display:flex;flex-wrap:wrap;gap:7px}
+.boardChoice{font-size:13px;padding:7px 12px;min-height:36px;border-radius:6px;border:1px solid var(--line)}
+.boardChoice[aria-pressed=true],.boardChoice[aria-pressed=true]:hover{background:var(--skin-text,#1d1e1c);color:var(--skin-panel,white);border-color:var(--skin-text,#1d1e1c)}
+.boardRequest{display:block;resize:vertical;width:100%;padding:10px 12px;border:1px solid var(--skin-edge,#b8b9b4);border-radius:6px;font:400 15px/1.6 Plex,"PingFang SC",system-ui,sans-serif;margin:8px 0 15px}
+.boardStatus{color:var(--skin-muted,#64665e);font-size:12px}
+.boardCopy{background:var(--skin-text,#1d1e1c);color:var(--skin-panel,white);border-radius:23px;padding:10px 20px}
+.boardCopy:hover:not(:disabled){color:var(--skin-panel,white);background:var(--skin-label,#3b3c39)}
+@media(max-width:900px){
+ #project .pNav.projectBoards{gap:14px}
+ .boardAdd{margin-left:-10px}
+}
+@media(max-width:710px){
+ #project .pNav.projectBoards{display:flex;justify-content:flex-start;gap:0 15px;flex-wrap:wrap}
+ #project .projectBoards a{white-space:nowrap;min-height:44px;display:flex;align-items:center;font-size:14px}
+ #project .projectBoards>a:last-child:before{display:none}
+ .boardChoice{min-height:44px}
+ .boardDialog{padding:12px 18px 20px}
+ .boardRequest{font-size:16px}
+ .boardFooter{align-items:flex-start;flex-direction:column}
+ .boardCopy{width:100%}
+}
+#project.hasOverview .pContent{padding-top:0}
+#project .boardToolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 0 12px}
+#project .boardToolbar .distViews{margin:0}
+
+/* One frame per independently readable panel. Keep marks and controls inside it. */
+#project .coPanel,#project .cvGrid>section,#project .pContent>.sessionBrowser,#project .pContent>.brief{
+  border:1px solid var(--skin-line,#d9dbd4);border-radius:11px;background:linear-gradient(165deg,var(--skin-panel,#fff) 68%,var(--skin-panel,#fcfcfa));
+  box-shadow:0 2px 4px #24271306,inset 0 1px 0 var(--skin-panel,#fff);
+}
+#project .pContent>.sessionBrowser,#project .pContent>.brief{padding:18px 20px}
+#project .cvGrid{gap:16px;border:0;margin-top:14px}
+#project .cvGrid>section{padding:0 16px;min-width:0}
+#project .cvTitle{gap:8px}
+#project .cvSearch{width:clamp(124px,12vw,184px)}
+#project .cvTop{border-bottom:0;padding-bottom:2px}
+.boardVisibility{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;margin:16px 0;background:var(--skin-raised,#f6f7f3);border-radius:8px}
+.boardVisibility small{display:block;color:var(--skin-muted,#65675f);margin-top:3px}
+.boardToggle{border:1px solid var(--skin-line,#c3c6bd);background:var(--skin-panel,white);padding:5px 14px;border-radius:6px}
+.taskBoardTitle{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.taskBoardTitle h2{font-size:21px}
+.customBoardTag{color:var(--skin-red,#83401e);font-size:12px;font-weight:550;display:inline-flex;align-items:center;gap:6px;background:var(--skin-raised,#fff1e5);padding:3px 9px;border-radius:5px}
+.customBoardTag:before{content:"";width:7px;height:7px;background:#f5671f;transform:rotate(45deg);border-radius:1px}

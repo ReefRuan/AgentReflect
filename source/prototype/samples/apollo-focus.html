@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>开发概览 · Apollo / Agent Reflect</title>
+  <link rel="stylesheet" href="apollo-focus.css">
+  <script src="sample.js" defer></script>
+  <script src="apollo-focus.js" defer></script>
+<link rel="stylesheet" href="../apollo-team-nav.css">
+
+</head>
+<body>
+  <main>
+    <header>
+      <svg class="logo" viewBox="0 0 38 38" aria-hidden="true">
+        <path d="M3 28 10 9M11 33 20 5M20 33 25 19" stroke="currentColor" stroke-width="3.7"/>
+        <path d="M29 1v6m0 4v6M21 9h6m4 0h6" stroke="var(--orange)" stroke-width="2.7"/>
+      </svg>
+      <strong>Agent Reflect</strong>
+      <h1 class="viewNav"><a aria-current="page" href="?view=overview">开发概览 · 样例</a><a href="index.html">样例目录</a></h1>
+      <time datetime="2026-12-12">2026.12.12 <span>周六</span></time>
+    </header>
+<section id="teamView" hidden aria-label="协作观测"></section>
+    <section class="dashboard" aria-label="分时活动">
+      <div class="summary">
+        <div id="metrics" role="group" aria-label="切换观察指标"></div>
+        <div class="selection">
+          <div><span id="kind"></span> <time id="range"></time></div>
+          <output id="total"></output>
+        </div>
+      </div>
+      <div class="well">
+        <div id="scope" role="slider" tabindex="0" aria-label="观察时段" aria-describedby="instructions"
+             aria-valuemin="0" aria-valuemax="59" aria-orientation="horizontal">
+          <svg id="graph" aria-hidden="true"></svg>
+        </div>
+        <div id="rows"></div>
+        <div id="cursor" aria-hidden="true"></div>
+      </div>
+      <div class="toolbar">
+        <div class="step">
+          <button id="prev" aria-label="前 15 分钟"><svg viewBox="0 0 20 20"><path d="m12.5 4-6 6 6 6"/></svg></button>
+          <span>15 分钟</span>
+          <button id="next" aria-label="后 15 分钟"><svg viewBox="0 0 20 20"><path d="m7.5 4 6 6-6 6"/></svg></button>
+        </div>
+        <button id="pin" aria-pressed="false">
+          <svg viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="9" rx="1.4"/><path d="M6.5 9V6a3.5 3.5 0 0 1 7 0M10 12v3"/></svg>
+          <span>固定时段</span>
+        </button>
+        <span id="instructions">移动查看，点击固定</span>
+        <button id="peak">
+          <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.6"/><path d="M10 0v6m0 8v6M0 10h6m8 0h6"/></svg>
+          定位峰值
+        </button>
+      </div>
+    </section>
+  </main>
+  <footer><span>Apollo　/　<span id="dataKind">样例数据</span></span><a id="compare" href="apollo.html">查看原稿 <span aria-hidden="true">↗</span></a></footer>
+</body>
+</html>

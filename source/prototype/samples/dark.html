@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>开发概览 · Agent Reflect</title>
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/ibm-plex-sans-latin-wght-normal.woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="observatory.css">
+  <link rel="stylesheet" href="finder.css">
+  <script defer src="sample.js"></script>
+  <script defer src="charts.js"></script>
+  <script defer src="reflection.js"></script>
+  <script defer src="context.js"></script>
+  <script defer src="finder.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="frame bar">
+      <a class="brand" href="#overview" aria-label="Agent Reflect 首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        Agent Reflect
+      </a>
+      <nav aria-label="功能区">
+        <a href="#overview" data-page="overview"><i data-icon="chart"></i>概览</a>
+        <a href="#sessions" data-page="sessions"><i data-icon="layers"></i>会话</a>
+        <a href="index.html">样例目录</a>
+        <a href="#reflections" data-page="reflections"><i data-icon="reflect"></i>反射</a>
+      </nav>
+      <div class="mast-actions">
+        <button id="search" aria-label="搜索会话"><i data-icon="search"></i><span>搜索会话</span><kbd>⌘ K</kbd></button>
+        <button id="play" aria-label="暂停演示回放"></button>
+      </div>
+    </div>
+  </header>
+  <main class="frame" id="app">
+    <div class="empty">正在载入看板。若页面长时间未显示，请<button type="button" onclick="location.reload()">重新载入</button>。</div>
+  </main>
+  <dialog id="finder" aria-label="范围搜索">
+    <div class="search-field"><i data-icon="search"></i><input type="search" aria-label="搜索关键词" autocomplete="off" maxlength="160" placeholder="搜索标题、原文、文件、Skill 或提示词…"><button data-close aria-label="关闭搜索">Esc</button></div>
+    <div class="search-options"></div>
+    <div class="result-heading"><span role="status"></span><select aria-label="排序" id="result-order"></select></div>
+    <div id="matches"></div>
+    <footer class="search-bottom">
+      <button class="text-action" data-reset-search>重置条件</button>
+      <button class="primary" data-reflect-search>反射结果</button>
+    </footer>
+  </dialog>
+  <dialog id="report" aria-label="反射结果"></dialog>
+</body>
+</html>

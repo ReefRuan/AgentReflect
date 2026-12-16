@@ -1,0 +1,47 @@
+/* Common scale across projects. White / blue identify the two reporting clients. */
+.overview .history .historyModules>.projectShelf{background:linear-gradient(158deg,var(--skin-panel,#fff) 45%,var(--skin-raised,#f8f9f6));font-variant-numeric:tabular-nums}
+.projectShelf .utilities{gap:16px}
+.projectShelf .utilities h3+.dim{border-left:1px solid var(--line);padding-left:14px;font-size:14px}
+.projectShelf .usageEmpty{margin-top:18px}
+.usageTable{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:18px;font-size:14px}
+.usageTable th,.usageTable td{text-align:right;border-bottom:1px solid var(--line);padding:0 9px;height:52px}
+.usageTable thead th{height:39px;font-size:13px;color:var(--muted);font-weight:500;background:var(--skin-raised,#f3f4f0)}
+.usageTable :is(th,td):first-child{width:21%;text-align:left;padding-left:12px}
+.usageTable :is(th,td):nth-child(2){width:24%}
+.usageTable :is(th,td):nth-child(3){width:8%;color:var(--muted)}
+.usageTable :is(th,td):nth-child(4){width:21%;text-align:left;padding-left:1.4%}
+.usageTable :is(th,td):last-child{width:11%;padding-right:14px}
+.usageTable tbody tr:is(:hover,:focus-within){background:var(--skin-raised,#fff4ec)}
+.usageSort{display:inline-flex;align-items:center;gap:6px;min-height:34px;white-space:nowrap}
+.usageSort:after{content:"";width:6px;height:6px;transform:rotate(45deg) translateY(-2px);border-bottom:1.5px solid;border-right:1.5px solid;opacity:.45}
+.usageTable th[aria-sort=ascending] .usageSort:after{transform:rotate(225deg) translateY(-2px)}
+.usageTable th[aria-sort]:not([aria-sort=none]) button,.usageSort:hover{color:var(--ember)}
+.usageTable th[aria-sort]:not([aria-sort=none]) .usageSort:after{opacity:1}
+.usageName,.usageMeter,.usageAgents,.usageClient,.usageFoot{display:flex;align-items:center;gap:12px}
+.usageIndex{font:12px var(--mono,monospace);color:var(--muted)}
+.usageProject{font-size:16px;font-weight:550;min-width:0}
+.usageProject:hover,.usageMore{color:var(--ember)}
+.usageMeter{justify-content:flex-end}
+.usageMeter strong{min-width:9ch;font-size:16px;font-weight:550}
+.usageTrack{display:flex;flex:1;height:11px;background:repeating-linear-gradient(to right,#0001 0 1px,transparent 1px 25%),var(--skin-hover,#edeee9);border-radius:2px;overflow:hidden}
+.usageClient{gap:5px;font-size:13px;white-space:nowrap}
+.usageClient b{font-weight:580;font-size:14px}
+.usageClient:before,.usageClientName:before{content:"";height:9px;width:9px;border-radius:2px}
+.usageTrack i,.usageClient:before,.usageClientName:before{background:var(--skin-blueWash,#c1cee1);box-shadow:inset 0 0 0 1px var(--skin-blue,#7488a8)}
+.usageTrack i[data-client=dsh],.usageClient[data-client=dsh]:before,.usageClientName[data-client=dsh]:before{background:var(--skin-blue,#173a8e);box-shadow:none}
+.usageKnown span{color:var(--muted)}
+.usageFoot{justify-content:space-between;min-height:40px;padding-top:6px;font-size:13px}
+.usageFoot .dim{font-size:13px}
+.usageMore{min-height:32px;font-weight:550}
+.projectShelf .pdHistory{margin-top:8px}
+
+.usageTable .usageAgents{gap:8px;flex-wrap:wrap;row-gap:2px}
+button.usageAgents{min-height:36px;padding-right:4px;border-radius:3px}
+button.usageAgents:after{content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin-bottom:3px}
+button.usageAgents[aria-expanded=true]:after{transform:rotate(225deg);margin:4px 0 0}
+button.usageAgents[aria-expanded=true]{color:var(--ember)}
+.usageTable .usageDetail{background:var(--skin-raised,#f4f6f8);font-size:13px}
+.usageTable .usageDetail :is(th,td){height:36px;border-color:var(--skin-hover,#e3e6ea)}
+.usageTable .usageDetail .usageClientName{padding-left:40px;font-weight:500}
+.usageClientName:before{display:inline-block;margin-right:7px}
+.usageTable tbody tr:has([aria-expanded=true]){background:var(--skin-raised,#fff4ec)}

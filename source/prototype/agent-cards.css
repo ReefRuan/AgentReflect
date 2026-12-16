@@ -1,0 +1,401 @@
+.workspace.overview{padding-top:19px}
+.overview .historyModules>.clientDeck,.overview .history>.clientDeck{padding:22px 0 24px;grid-column:1/-1}
+.deckHeading,.deckManager summary,.deckControl,.deckControl label,.cardHeader,.cardName,.cardState,.cardChartHead,.cardTicks,.cardTiming,.cloudBody,.clientExtra h4{display:flex;align-items:center}
+.deckHeading{gap:12px;margin-bottom:14px}
+.deckHeading h3{font-size:24px;font-weight:550;letter-spacing:-.03em}
+.deckHeading>.dim{border-left:1px solid var(--line);padding-left:12px;line-height:1.1}
+.deckManager{position:relative;margin-left:9px}
+.deckManager summary{justify-content:center;width:34px;height:34px;border-radius:6px;color:var(--skin-muted,#525550)}
+.deckManager[open] summary,.deckManager summary:hover{background:var(--mist);color:var(--ink)}
+.deckManager svg,.cardIcon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}
+.deckSettings{position:absolute;max-height:min(420px,55vh);overflow:auto;right:0;top:calc(100% + 5px);width:332px;padding:10px 16px 14px;background:var(--skin-panel,white);box-shadow:0 10px 26px #20211f17;border:1px solid var(--line);border-radius:10px;z-index:5}
+.deckControl{gap:14px;border-bottom:1px solid var(--skin-hover,#ebede8);padding:10px 0}
+.deckControl label{flex:1;gap:8px;cursor:pointer}
+.deckControl input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+.deckSize{background:var(--mist);padding:4px 9px;border-radius:5px;font-size:13px}
+.deckSettings>.line{margin-top:12px;color:var(--ember);font-size:13px}
+.agentGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.agentCard{
+  --panel:var(--skin-line,#d9ddd8);--ink:var(--skin-text,#202622);--muted:var(--skin-label,#47514b);--ember:var(--skin-accent,#963406);
+  --rule:color-mix(in srgb,var(--ink) 22%,transparent);
+  --wash:color-mix(in srgb,var(--ink) 9%,transparent);
+  position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;
+  color:var(--ink);background:var(--panel);border-radius:var(--apollo-card-radius,7px);padding:19px 22px 15px
+}
+.agentCard[data-agent=codex]{
+  --ink:var(--skin-text,#19202c);--muted:var(--skin-muted,#525e70);--panel:var(--skin-panel,#fff);
+  background:radial-gradient(ellipse at 96% -25%,var(--skin-blueWash,#dce6ff) 0,transparent 53%),
+    linear-gradient(158deg,var(--skin-raised,#f5f7fc),var(--skin-panel,#fff) 37%,var(--skin-panel,#fcfdff) 70%,var(--skin-raised,#eef2fa));
+  box-shadow:0 2px 4px #182f5510,0 9px 25px -11px #21386636,inset 0 1px var(--skin-panel,#fff);
+}
+.agentCard[data-agent=codex] .cardIcon{color:var(--skin-blue,#5265d3)}
+.agentCard[data-agent=dsh]{
+  --panel:#172554;--ink:#fff;--muted:#d1dffe;--ember:#ffbc86;
+  background:radial-gradient(ellipse at 105% -18%,#4565f3 0,transparent 56%),linear-gradient(143deg,#163d9b,#0f2d70 55%,#112354);
+  box-shadow:inset 0 1px #ffffff30,0 7px 16px -10px #10235d70;
+}
+.agentCard[data-agent=cursor]{
+  --panel:#111214;--ink:#fafafa;--muted:#c1c5cb;--ember:#ffaf78;
+  background:radial-gradient(ellipse at 98% -25%,#45484e,transparent 54%),linear-gradient(145deg,#24262a,#111214 52%,#090a0c);
+  box-shadow:inset 0 1px #ffffff50,0 6px 14px -10px #323b3859
+}
+.agentCard.cloudSlot{
+  --panel:var(--skin-tint,#fff3dd);--muted:var(--skin-accent,#854006);
+  background:radial-gradient(ellipse at 98% 5%,var(--skin-tint,#ffc778),transparent 60%),linear-gradient(115deg,var(--skin-panel,#fff7ea),var(--skin-raised,#ffe1ae));
+}
+/* Keep the instrument scale in the nameplate, away from data marks. */
+.agentCard:not(.cloudSlot) .cardHeader:before{
+  content:"";order:1;flex:1;max-width:112px;height:9px;margin:0 16px;
+  background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 40px) left center/100% 9px no-repeat,
+    repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 8px) left center/100% 3px no-repeat;
+  opacity:.33
+}
+.agentCard .cardSerial,.agentCard .cardState{order:2}
+.compactDeck .agentCard:not(.cloudSlot) .cardHeader:before{max-width:68px;min-width:0;margin:0 14px;opacity:.28}
+.cardScope strong,.cardMeasure strong,.cardChartHead{font-variant-numeric:tabular-nums}
+.agentCard.wideCard{grid-column:1/-1}
+.cardHeader,.cardChartHead,.cardTicks,.cardTiming{justify-content:space-between}
+.cardName{font-size:25px;line-height:1.25;gap:9px;letter-spacing:-.04em}
+.cardName strong{font-weight:600}
+.cardName:after{content:"";position:absolute;inset:0;z-index:1;border-radius:var(--apollo-card-radius,7px)}
+.cardName:focus-visible{outline:0}
+.cardName:focus-visible:after{outline:2px solid var(--signal);outline-offset:3px}
+.agentCard a.cardName:hover{color:var(--ink)}
+/* The full-card hit area stays on ::after. Only the narrow cut edge reflects light. */
+:host([data-skin=dark]) a.cardName:is(:hover,:focus-visible):after{box-shadow:inset 0 3px var(--signal)}
+:host([data-skin=apollo]) a.cardName:before{
+  content:"";position:absolute;inset:0 0 auto;z-index:1;pointer-events:none;
+  height:var(--apollo-card-radius);padding:2px 1px 0;box-sizing:border-box;
+  border-radius:var(--apollo-card-radius) var(--apollo-card-radius) 0 0;
+  background:var(--silver-glint) -50% 0 / 32% 100% no-repeat,var(--apollo-edge);
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;opacity:0
+}
+:host([data-skin=apollo]) a.cardName:is(:hover,:focus-visible):before{opacity:1}
+:host([data-skin=apollo]) a.cardName:focus-visible:after{outline-color:var(--skin-text,#20211f)}
+:host([data-skin=apollo]) a.cardName[aria-current=true]:focus-visible:after{outline-offset:6px}
+:host([data-skin=apollo]) .agentCard.isExpanded a.cardName:before{border-radius:12px 0 0;padding-right:0}
+@keyframes cardEdgeGlint{
+  from{background-position:-50% 0,0 0}
+  to{background-position:150% 0,0 0}
+}
+a.cardName:active:after{background:var(--wash)}
+.cardIcon{display:grid;place-items:center}
+.cardIcon svg{width:29px;height:29px}
+.agentCard:is([data-agent=codex],[data-agent=dsh]) .cardIcon svg{width:35px;height:29px}
+.compactDeck .agentCard:is([data-agent=codex],[data-agent=dsh]) .cardIcon svg{width:31px;height:26px}
+.cardSerial,.cardTicks{font:11px/1.6 var(--mono,monospace);letter-spacing:.045em}
+.cardSerial{margin-left:auto;color:var(--muted);padding-right:12px;border-right:1px solid var(--rule)}
+.cardState{margin-left:12px;gap:7px;color:var(--muted);font-size:12px}
+.cardState i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.cardState:is(.partial,.unavailable) i{border-radius:0;transform:rotate(45deg);background:var(--ember)}
+.cardState.missing i{background:transparent;border:1px solid currentColor}
+.cardProfile{display:grid;grid-template-columns:39% minmax(0,1fr);gap:14px;align-items:end;margin:19px 0 17px}
+.cardScope,.cardMeasure,.projectFigure{display:grid;min-width:0}
+.agentCard .dim,.cardTicks,.cardChartHead{color:var(--muted);font-size:12px}
+.cardScope strong{font-size:clamp(46px,4.1vw,60px);letter-spacing:-.06em;line-height:1.12;font-weight:500}
+.cardTrend,.clientExtra a,.clientExtra button{position:relative;z-index:2}
+.cardTrend{min-width:0}
+.cardChartHead{flex-wrap:wrap;gap:2px 6px}
+.cardChartHead b{color:var(--ink);font-weight:550}
+.cardChartHead b{font-size:15px}
+.cardPoint{font-size:12px}
+.cardPoint.reading{color:var(--ember)}
+.cardPlot{margin-top:5px;position:relative;display:flex;align-items:stretch;height:54px;cursor:crosshair;border-bottom:1px solid var(--rule);background:linear-gradient(transparent calc(50% - .5px),var(--wash) 0 calc(50% + .5px),transparent 0)}
+.cardPlot span{flex:1;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.cardPlot i{background:var(--ink);border-radius:2px 2px 0 0;width:62%;max-width:30px}
+.cardPlot span.pointed{background:var(--wash)}
+.cardPlot .pointed i{position:relative}
+.cardPlot .pointed i:before{content:"";position:absolute;top:0;left:50%;width:9px;height:9px;transform:translate(-50%,-50%);z-index:1;background:linear-gradient(var(--ember) 0 0) center/100% 1px no-repeat,linear-gradient(var(--ember) 0 0) center/1px 100% no-repeat}
+.cardPlot .pointed:after{content:"";position:absolute;inset:0 auto -4px 50%;border-left:1px dashed var(--signal)}
+.cardPlot .pointed i{background:var(--signal)}
+.cardPlot:has(.pointed) em{visibility:hidden}
+.cardPlot em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--muted);pointer-events:none}
+.agentCard .cardTicks{font-size:11px;margin-top:3px}
+.cardMeasures{display:grid;grid-template-columns:1.15fr 1fr 1fr;border-top:1px solid var(--rule);padding-top:0}
+.cardMeasure+.cardMeasure:before{left:0;content:"";position:absolute;top:-4px;height:7px;width:7px;background:linear-gradient(var(--muted),var(--muted)) center/1px 100% no-repeat,linear-gradient(var(--muted),var(--muted)) center/100% 1px no-repeat}
+.cardMeasure{position:relative;gap:1px;padding-top:11px}
+.cardMeasure strong{font-size:22px;line-height:1.4;letter-spacing:-.035em;font-weight:520;white-space:nowrap}
+.cardMeasure .dim:last-child{font-size:11.5px}
+.cardTiming{gap:10px;padding:11px 0}
+.clientExtra{margin-top:auto;padding-top:10px;border-top:1px solid var(--rule);min-height:86px}
+.clientExtra>.line{gap:7px}
+.clientExtra h4{margin:0;font-weight:550;font-size:13px;gap:10px}
+.clientExtra h4 .dim{font-weight:400}
+.deckLink{padding:2px 0;color:var(--ink);font-weight:500;font-size:13px}
+.deckLink:hover{text-decoration:underline;text-underline-offset:3px}
+.deckLink[aria-expanded]{display:inline-flex;align-items:center;gap:7px;border-radius:5px;padding:4px 7px;background:var(--wash)}
+.deckLink[aria-expanded]:hover{color:var(--panel);background:var(--ink);text-decoration:none}
+.deckLink[aria-expanded]:after{content:"";width:11px;height:11px;background:linear-gradient(currentColor,currentColor) top right/6px 1.5px,linear-gradient(currentColor,currentColor) top right/1.5px 6px,linear-gradient(currentColor,currentColor) bottom left/6px 1.5px,linear-gradient(currentColor,currentColor) bottom left/1.5px 6px;background-repeat:no-repeat}
+.deckLink[aria-expanded=true]:after{background-position:bottom left,bottom left,top right,top right;transform:rotate(90deg)}
+.cardProjects{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding-top:4px}
+.projectFigure{grid-template-columns:auto 1fr;align-items:baseline;gap:7px;padding:6px 0;border-radius:4px}
+.projectFigure strong{font-size:18px;font-weight:550;letter-spacing:-.04em}
+.projectFigure:hover .dim{color:inherit}
+.projectFigure:hover{background:var(--wash)}
+.clientExtra .warning{--ember:var(--skin-accent,#963406);grid-column:1/-1;margin:3px 0 0;padding:5px 10px;font-size:12px}
+@media(prefers-reduced-motion:no-preference){
+  a.cardName:after{transition:box-shadow .16s,background .12s}
+  :host([data-skin=apollo]) a.cardName:before{transition:opacity .18s ease-out}
+  :host([data-skin=apollo]) a.cardName:hover:before{animation:cardEdgeGlint .68s ease-out 1}
+  :host([data-skin=apollo]) .agentCard{transition:translate .14s ease-out}
+  :host([data-skin=apollo]) .agentCard:has(a.cardName:active){translate:0 1px;transition-duration:.07s}
+  :host([data-skin=dark]) a.cardName .cardIcon{transition:transform .16s}
+  :host([data-skin=dark]) a.cardName:hover .cardIcon{transform:translateX(2px)}
+}
+.cardActivity .columns{border-top:none}
+.cardActivity .recent{padding:0}
+.cloudSlot .cardName{color:var(--muted)}
+.cloudBody,.cardBlank{flex:1;gap:10px}
+.cardBlank{display:flex;flex-direction:column;justify-content:center;padding-block:20px}
+.cloudBody>div:first-child{flex:1}
+.cloudBody h4,.cardBlank h4{font-size:22px;font-weight:520;margin:0 0 5px;letter-spacing:-.03em}
+.cloudArt{width:48%;background:radial-gradient(var(--skin-line,#cbd0c5) .7px,transparent .8px) center/12px 12px;display:grid;place-items:center}
+.cloudArt svg{width:100%;max-width:290px}
+.cloudSlot .clientExtra{min-height:0;margin-top:14px}
+.wideCard .cardProfile{grid-template-columns:30% 1fr}
+
+.deckModes{flex:none;margin-left:auto}
+.compactDeck{grid-template-columns:repeat(var(--clients),minmax(0,1fr));gap:16px}
+.compactDeck .agentCard{padding:20px 20px 12px}
+.compactDeck .cardMeasure .dim:last-child,.compactDeck .cardTiming,
+.compactDeck .cloudArt,.compactDeck .cloudSlot .clientExtra,.compactDeck .cloudBody .dim,
+.compactDeck .cloudSlot .cardSerial{display:none}
+.compactDeck .cloudSlot{grid-column:1/-1;flex-direction:row;align-items:center}
+.compactDeck .cloudSlot .cardHeader{gap:14px}
+.compactDeck .cloudSlot .cardState{margin:0}
+.compactDeck .cloudSlot :is(.cardName,h4){margin:0;color:var(--muted)}
+.compactDeck .cloudSlot h4{font-weight:400}
+.compactDeck .cardMeasure strong{white-space:normal}
+/* Apollo desktop. Keep the scope and actions on a single line above the instruments. */
+.overview .pageTitle{margin:0 0 14px}
+.overview .pageLabel h2{font-size:18px;letter-spacing:-.02em}
+.overview .pageTitle .panels summary,.overview .findLink{
+  font-size:13px;line-height:22px;padding:5px 8px;border:0;border-radius:4px
+}
+.overview .pageTitle .utilities{gap:14px}
+.overview .pageTitle .panels summary{background:var(--mist)}
+.overview .pageTitle .panels:is(:hover,[open]) summary{background:var(--ink);color:var(--skin-panel,white)}
+.overview .facts{gap:0;background:transparent;padding-block:10px}
+.overview .facts .fact{
+  padding:0 22px;row-gap:0;column-gap:12px;grid-template-columns:auto 1fr;align-items:baseline;
+  background:transparent;position:relative
+}
+.overview .facts .fact:first-child{padding-left:0}
+.overview .facts .fact+.fact{border-left:1px solid var(--line)}
+.overview .facts .fact strong{font-size:29px;letter-spacing:-.04em;grid-column:1;grid-row:1}
+.overview .facts .fact .dim:first-child{grid-column:2;grid-row:1;color:var(--ink)}
+.overview .facts .fact .dim:last-child{grid-column:1/-1}
+.overview .facts .fact:is(:hover,:focus-visible){box-shadow:none;color:var(--ember)}
+.overview .facts .fact:is(:hover,:focus-visible):after{
+  content:"";position:absolute;bottom:-11px;left:0;right:0;height:2px;background:var(--signal)
+}
+.overview .directoryTitle{margin-top:8px}
+.overview .directoryTitle :is(.dim,a){font-size:12px}
+.overview .historyModules>.clientDeck{padding-top:24px}
+.compactDeck .cardName{font-size:23px}
+.compactDeck .cardIcon svg{width:26px;height:26px}
+.compactDeck .cardProfile{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:16px 0 12px}
+.compactDeck .cardScope{display:flex;gap:12px;align-items:baseline}
+.compactDeck .cardScope strong{order:-1;font-size:42px;letter-spacing:-.04em}
+.compactDeck .cardScope .dim:last-child{display:inline;margin-left:auto}
+.compactDeck .cardPlot{height:58px;margin-top:8px}
+.compactDeck .cardMeasures{margin-bottom:16px}
+.compactDeck .cardChartHead b{font-size:16px}
+.compactDeck .cardMeasure strong{font-size:18px}
+.compactDeck .clientExtra{min-height:80px;margin-top:0}
+.compactDeck .agentCard .cardSerial{font-size:10px;letter-spacing:.03em}
+.compactDeck .agentCard:has(.cardBlank) .clientExtra{margin-top:auto}
+.compactDeck .cardProjects{display:grid;grid-template-columns:repeat(4,auto);gap:8px}
+.compactDeck .projectFigure{display:flex;flex-direction:column;gap:0;padding-block:0}
+.compactDeck .projectFigure strong{font-size:16px}
+.compactDeck .cloudSlot{background:none;padding:0;gap:12px;line-height:1}
+.compactDeck .cloudSlot .cardIcon svg{width:18px;height:18px}
+.compactDeck .cloudSlot .cardName,.compactDeck .cloudSlot h4{font-size:12px}
+.compactDeck .cloudSlot:after{content:"";flex:1;background:repeating-linear-gradient(90deg,var(--line) 0 3px,transparent 3px 8px);height:1px}
+.compactDeck .cloudBody{flex:initial}
+.agentCard .cardPlot:focus-visible{outline-color:var(--ember)}
+
+.compactDeck .cloudSlot .cardIcon{color:var(--skin-accent,#dc6807)}
+
+/* The overview has a fixed summary above a sequence of instrument panels. */
+.overview>.boardIndex{margin-bottom:12px;z-index:8}
+.overview .boardIndex .panels{padding:0 2px 0 8px}
+
+.overview .pageTitle{margin-bottom:6px;outline-offset:5px}
+.overview .pageLabel h2{font-size:21px;font-weight:600;display:flex;align-items:center;gap:10px}
+.overview .pageLabel h2:before{content:"";width:8px;height:8px;background:var(--signal)}
+.overview .pageLabel .dim{font-size:12px;color:var(--skin-muted,#66695e)}
+.overview .facts{
+  padding:12px 0;border:1px solid var(--skin-line,#d5d7ce);border-radius:var(--apollo-card-radius,8px);position:relative;
+  background:linear-gradient(180deg,var(--skin-panel,#fff),var(--skin-panel,#fcfcfa));box-shadow:0 2px 5px #252e2109
+}
+.overview .facts .fact,.overview .facts .fact:first-child{padding:0 18px;display:flex;flex-direction:column;align-items:flex-start;gap:0}
+.overview .facts .fact strong{font-size:clamp(28px,2.2vw,34px);font-weight:550;line-height:1.2;margin:4px 0}
+.overview .facts .fact .dim:first-child{font-size:13px;font-weight:550;color:var(--skin-label,#464b40)}
+.overview .facts .fact .dim:last-child{font-size:12px}
+.overview .facts .fact:hover strong{color:var(--ember)}
+.overview .facts .fact:is(:hover,:focus-visible):after{height:3px;left:18px;right:18px;bottom:-12px}
+.overview .scopeRow{margin:7px 2px 0}
+.overview .historyModules{row-gap:18px;margin-top:0}
+.overview .history .historyModules>section{
+  padding:21px 23px;position:relative;border:1px solid var(--skin-line,#d9dbd3);border-radius:var(--apollo-card-radius,10px);
+  background:linear-gradient(165deg,var(--skin-panel,#fff),var(--skin-panel,#fcfcf9));box-shadow:inset 0 1px var(--skin-panel,#fff),0 2px 4px #222a1a06
+}
+.overview .history .historyModules>section:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.overview .history .historyModules>.clientDeck{padding:0 0 2px;border:0;box-shadow:none;background:none;z-index:1}
+.overview .history .historyModules>.calendar{background:linear-gradient(150deg,var(--skin-panel,#fff) 30%,var(--skin-raised,#f8faf4))}
+.overview .history .historyModules>.pulseBoard{background:linear-gradient(150deg,var(--skin-panel,#fff),var(--skin-panel,#f7f9fc))}
+.overview .history .historyModules>.customShelf{background:var(--skin-panel,#fafbf7)}
+.overview .historyModules>section:not(.clientDeck):before{content:"";position:absolute;top:-1px;left:24px;width:32px;height:2px;background:#ff7639}
+.overview .deckHeading h3{font-size:21px;font-weight:600}
+.overview .compactDeck .agentCard:not(.cloudSlot){border-radius:var(--apollo-card-radius,10px);box-shadow:inset 0 1px 0 light-dark(#ffffff52,#ffffff22),0 8px 18px -12px #1119274a}
+.overview .compactDeck .agentCard[data-agent=codex]{background:radial-gradient(ellipse at 87% -18%,var(--skin-blueWash,#dbe5ff),transparent 58%),linear-gradient(147deg,var(--skin-panel,#f7faff),var(--skin-panel,#fff) 55%,var(--skin-raised,#eef3fe));box-shadow:inset 0 0 0 1px var(--skin-edge,#dce2ee),0 8px 18px -12px #2333603d}
+.overview .compactDeck .agentCard[data-agent=dsh]{background:radial-gradient(ellipse at 96% -12%,#3d60d8,transparent 55%),linear-gradient(147deg,#17388f,#102960 74%,#0c204f)}
+.overview .compactDeck .cardPlot{height:52px}
+.overview .compactDeck .cardProfile{margin:12px 0}
+.overview .compactDeck .cardMeasures{margin-bottom:12px}
+.overview .compactDeck .clientExtra{min-height:72px}
+.overview .compactDeck .cardScope strong{font-weight:530;letter-spacing:-.05em}
+.overview .customList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.overview .customEntry{display:grid;gap:6px;padding:14px;border-left:3px solid #e56726;background:var(--skin-raised,#f0f1eb)}
+.overview .customCreate{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;border:1px dashed var(--skin-line,#c8cabe);border-radius:7px;padding:18px;font-weight:550}
+.overview .customCreate b{font-size:20px;color:var(--ember)}
+.overview .customCreate:hover,.overview .customEntry:hover{background:var(--skin-raised,#fff3e8)}
+.overview .customOutput>.dim{display:block;margin:9px 0}
+.overview .customEntry{overflow-wrap:anywhere}
+.overview .historyModules>section[data-level]:focus{border-color:var(--skin-accent,#d5895b)}
+.overview .pickerGroup{font-size:12px;font-weight:550;color:var(--muted);margin:9px 9px 0}
+.overview .pickerRow label{padding-block:6px}
+.deckSettingsTitle,.addIdentity,.addChoice,.activityLatest,.clientCountRow{display:flex;align-items:center}
+.deckSettingsTitle{justify-content:space-between;min-height:34px;margin-bottom:6px;font-size:14px}
+.deckSettingsTitle button.quiet{padding:5px;color:var(--ember)}
+.addChoices>.dim{display:block;margin:10px 7px 2px;font-size:12px}
+.addChoice{width:100%;justify-content:space-between;gap:12px;padding:9px;color:var(--ember);border-radius:5px;font-weight:550}
+.addChoice:hover:enabled{background:var(--skin-raised,#fff2e7)}
+.addChoice:disabled{color:var(--muted);cursor:default;opacity:1}
+.addIdentity{gap:10px;color:var(--ink)}
+.addIdentity svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.65}
+.activityLatest{gap:6px;min-height:40px;font-variant-numeric:tabular-nums}
+.activityLatest time{font-size:14px;letter-spacing:.01em;margin-right:7px;padding-right:13px;border-right:1px solid var(--rule);line-height:1}
+.activityLatest strong{font-weight:550;font-size:18px}
+.clientActivity select{max-width:50%}
+.clientOutput,.clientSplit{margin-top:14px}
+.clientSplit{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.clientSplit h4{font-size:15px;font-weight:550;margin:0}
+.clientDisk{border-left:1px solid var(--line);padding-left:24px}
+.clientCountRow{gap:14px;margin:10px 0;min-height:21px}
+.activityTrack{flex:1;min-width:30px;background:var(--skin-hover,#e6e7e1);height:6px}
+.activityTrack i{display:block;height:100%;background:var(--skin-text,#242729)}
+.clientDisk .activityTrack i{background:var(--skin-blue,#6e7889)}
+.clientCountRow b{font-weight:550;text-align:right;min-width:55px}
+.clientDisk .clientCountRow b{min-width:100px}
+.clientDisk .clientCountRow .dim{min-width:145px}
+.dshUpdate{display:grid;grid-template-columns:minmax(0,1fr) 25% 145px;gap:16px;border-top:1px solid var(--line);align-items:center;padding:10px 0}
+.clientOutput .line{margin-bottom:8px}
+.dshUpdate time{text-align:right;color:var(--muted)}
+.dshUpdate strong{font-weight:550}
+
+.selectedProject{justify-content:space-between;gap:12px}
+.selectedProject strong{font-size:15px}
+.selectedProject .dim{white-space:nowrap}
+
+/* A single card grows in place. Its interactive face and the activity view have separate hit areas. */
+.cardFace{display:contents}
+.agentGrid.hasExpanded.compactDeck{grid-template-columns:repeat(max(1,calc(var(--clients) - 1)),minmax(0,1fr))}
+.agentGrid.hasExpanded .agentCard{scroll-margin-block:68px 18px}
+.agentGrid.hasExpanded .agentCard.isExpanded{
+  order:-1;display:grid;grid-column:1/-1;grid-template-columns:minmax(310px,33%) minmax(0,1fr);
+  gap:0;padding:0;border-radius:12px;align-items:stretch
+}
+.agentCard.isExpanded .cardFace{position:relative;display:flex;flex-direction:column;min-width:0;padding:22px 20px 16px}
+.agentCard.isExpanded .cardProfile{display:flex;flex-direction:column;align-items:stretch;gap:16px}
+.agentCard.isExpanded .cardScope{display:flex;align-items:baseline;gap:10px}
+.agentCard.isExpanded .cardScope strong{font-size:44px;order:-1}
+.agentCard.isExpanded .cardScope .dim:last-child{margin-left:auto}
+.agentCard.isExpanded .cardMeasure strong{font-size:18px;white-space:normal}
+.agentCard.isExpanded .cardTiming,.agentCard.isExpanded .cardMeasure .dim:last-child{display:none}
+.agentCard.isExpanded .cardProjects{gap:7px}
+.agentCard.isExpanded .projectFigure{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+.overview .agentCard.isExpanded .clientExtra{margin-top:auto}
+.agentCard.isExpanded :is(.cardActivity,.clientActivity){
+  min-width:0;padding:18px 21px 16px;border-left:1px solid var(--rule);color:var(--ink);
+  background:linear-gradient(110deg,var(--skin-raised,#ffffff69),transparent 80%);border-radius:0 var(--apollo-card-radius,12px) var(--apollo-card-radius,12px) 0
+}
+.agentCard.isExpanded .clientActivity{background:linear-gradient(115deg,#ffffff0e,#ffffff05)}
+.agentCard.isExpanded .clientActivity .more{color:var(--ember)}
+.agentCard.isExpanded .clientActivity :is(.activityTrack,.clientDisk,.dshUpdate){border-color:var(--rule)}
+.agentCard.isExpanded .clientActivity .activityTrack{background:var(--rule)}
+.agentCard.isExpanded .clientActivity .activityTrack i{background:var(--ink)}
+.agentCard.isExpanded .clientDisk{padding-left:14px}
+.agentCard.isExpanded .clientDisk .clientCountRow .dim{min-width:0;flex:1}
+.agentCard.isExpanded .clientDisk .clientCountRow b{min-width:0}
+.agentCard.isExpanded .clientSplit{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px}
+.agentCard.isExpanded .clientCountRow{gap:8px}
+.agentCard .cardActivity .columns{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);margin-bottom:12px}
+.agentCard .cardActivity .chart{padding:12px 16px 12px 0}
+.agentCard .cardActivity .rank{padding:12px 0 12px 16px}
+.agentCard .cardActivity .rankRow{margin-inline:0;padding-inline:0;font-size:13px;min-height:34px;gap:6px;grid-template-columns:minmax(0,1fr) 24% 32px}
+.agentCard .cardActivity .segment{padding:3px 8px}
+.agentCard .cardActivity .line{gap:6px}
+.agentCard .cardActivity h3{font-size:16px}
+.agentCard .cardActivity>h3{font-size:18px}
+.agentCard .cardActivity .activity{gap:0;margin-top:6px;max-height:132px;overflow:auto}
+.agentCard .cardActivity .sessionLink{background:transparent;border-top:1px solid var(--skin-hover,#dbe1eb);color:var(--ink);border-radius:0;min-height:44px;padding:7px 6px;gap:10px}
+.agentCard .cardActivity .sessionLink:hover{background:var(--skin-panel,#fff)}
+.agentCard .cardActivity .identity{display:grid;grid-template-columns:minmax(0,1fr) 42%;gap:8px;flex:1;align-items:center}
+.agentCard .cardActivity .identity strong{font-size:14px}
+.agentCard .cardActivity .sessionLink time{color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){
+  .agentCard .deckLink{transition:background-color .16s,color .16s}
+  .deckArrive .agentCard:not(.cloudSlot){animation:cardArrive .26s ease-out backwards}
+  .deckArrive .agentCard:nth-child(2){animation-delay:35ms}
+  .deckArrive .agentCard:nth-child(3){animation-delay:70ms}
+  @keyframes cardArrive{from{transform:translateY(6px);opacity:.5}}
+}
+.agentCard .cardActivity .sessionLink .dim{color:var(--skin-blue,#49586c)}
+.agentCard.isExpanded[data-agent=codex] .cardTiming{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 12px;border-top:1px solid var(--rule)}
+.agentCard.isExpanded[data-agent=codex] .cardMeasure .dim:last-child{display:block}
+.agentCard.isExpanded .cardMeasure{align-content:start}
+.overview .agentCard.isExpanded[data-agent=codex] .cardPlot{height:82px}
+.agentCard .clientActivity select{background:var(--skin-panel,#fff);color:var(--skin-blue,#162d5e);border:none}
+.agentCard .clientActivity button{color:inherit}
+.agentCard .clientActivity :is(button,a):hover{color:var(--ember)}
+.dshProjects{max-height:270px;overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff64 transparent}
+.dshProject{display:grid;width:100%;grid-template-columns:minmax(0,1fr) 27% 65px 96px;text-align:right;gap:12px;align-items:center;border-top:1px solid var(--rule);min-height:43px;padding-inline:6px}
+.dshProject:hover{background:var(--wash)}
+.dshProject strong{text-align:left;font-weight:550}
+.activityLoading{padding:12px 0;color:var(--muted)}
+.activityLoading:after{content:"";display:block;margin-top:12px;height:2px;background:linear-gradient(90deg,#fff0,var(--skin-panel,#fff),#fff0) 0 0/40% 100% no-repeat,var(--rule)}
+@media(prefers-reduced-motion:no-preference){
+  .activityLoading:after{animation:activityRead 1.2s linear infinite}
+  @keyframes activityRead{from{background-position:-66% 0}to{background-position:166% 0}}
+}
+.overview .facts{border-color:var(--silver-rule,var(--skin-line))}
+.overview .facts .fact+.fact{border-color:var(--silver-rule,var(--line))}
+
+/* Local clients share the same measures and hit areas as the other cards. */
+.agentCard[data-agent=workbuddy]{
+  --panel:#ddf7e4;--ink:#103e2e;--muted:#315b48;--ember:#8b350a;
+  background:radial-gradient(ellipse at 97% -24%,#8de7ae,transparent 61%),linear-gradient(142deg,#e9fbeb,#d6f5df 56%,#c3efda);
+  box-shadow:inset 0 1px #ffffffa6,0 7px 16px -11px #165f4436
+}
+.agentCard[data-agent=workbuddy] .cardIcon{color:#00754d}
+.agentCard[data-agent=kimi]{
+  --panel:#050506;--ink:#fff;--muted:#c4c4cb;--ember:#ffb383;
+  background:radial-gradient(ellipse at 93% -29%,#282836,transparent 54%),linear-gradient(147deg,#0a0a0d,#020203 59%,#000);
+  box-shadow:inset 0 1px #ffffff29,0 7px 16px -10px #0006
+}
+:host([data-skin="dark"]) .overview .agentCard[data-agent=workbuddy] .cardScope strong{color:var(--ink)}
+:is(.pulseStack,.shareStrip) .workbuddy,.seriesKey.workbuddy i{background:#57cd87}
+:is(.pulseStack,.shareStrip) .kimi,.seriesKey.kimi i{
+  background:light-dark(#090910,#d6d4ee);
+  background-image:repeating-linear-gradient(135deg,transparent 0 3px,#86869a 3px 4px)
+}
+/* Five visible clients fill two rows. Expansion takes its own row. */
+.agentGrid.compactDeck.fourClients:not(.hasExpanded),
+.agentGrid.compactDeck.fiveClients.hasExpanded{grid-template-columns:repeat(2,minmax(0,1fr))}
+.agentGrid.compactDeck.fourClients.hasExpanded{grid-template-columns:repeat(3,minmax(0,1fr))}
+.agentGrid.compactDeck.fiveClients:not(.hasExpanded){grid-template-columns:repeat(6,minmax(0,1fr))}
+.compactDeck.fiveClients:not(.hasExpanded) .agentCard:not(.cloudSlot){grid-column:span 2}
+.compactDeck.fiveClients:not(.hasExpanded) .agentCard:nth-last-child(-n+2 of :not(.cloudSlot)){grid-column:span 3}

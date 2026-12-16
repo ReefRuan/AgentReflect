@@ -1,0 +1,22 @@
+.crumbs,.locationRow{display:flex;align-items:center;gap:11px;min-width:0}
+.crumbs{font-size:14px;color:var(--skin-muted,#62645f);line-height:1.5}
+.crumbs span[aria-hidden]{color:var(--skin-edge,#a7a9a2);user-select:none}
+.crumbs a,.crumbs strong,.crumbs .pathLabel{padding:5px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-decoration:none}
+.crumbs a:first-child{flex:none}
+.crumbs strong{font-weight:550;color:var(--skin-text,#20211f)}
+.crumbs a:hover,.globalReturn:hover{text-decoration:underline;text-underline-offset:4px}
+.locationRow{justify-content:space-between;margin-bottom:10px}
+.globalReturn:not(.crumbs a),#project .globalReturn:not(.crumbs a){color:var(--ember);font-size:13px;font-weight:500;white-space:nowrap;padding:6px 11px;border-radius:6px;background:var(--skin-raised,#fff3ea)}
+/* The orange rule identifies board navigation, never a chart filter. */
+#project .sessionNav a{position:relative;border-bottom:0}
+#project .sessionNav a[aria-current]:after{
+  content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--orange)
+}
+#project .pNav a:focus-visible,#project .sessionNav a:focus-visible,.boardRail button:focus-visible,.boardIndex button:focus-visible{
+  outline:2px solid var(--ember);outline-offset:2px;border-radius:3px
+}
+.crumbs span[aria-hidden]{font-size:0}
+.crumbs span[aria-hidden]:before{display:inline-block;content:"";width:6px;height:6px;border-top:1.4px solid currentColor;border-right:1.4px solid currentColor;transform:rotate(45deg)}
+.crumbs a:hover{color:var(--ember)}
+
+.crumbs .pathLabel{font-weight:400;color:inherit}

@@ -1,0 +1,164 @@
+@font-face {
+  font-family: Plex;
+  src: url(../fonts/ibm-plex-sans-latin-wght-normal.woff2) format('woff2');
+  font-weight: 100 700;
+  font-display: swap;
+}
+:root {
+  --ink:#252622;
+  --sub:#63655f;
+  --orange:#f96119;
+  --ember:#ae3805;
+  --line:#d2d2ca;
+  --mono: "SFMono-Regular", Menlo, Consolas, monospace;
+  --pad:clamp(20px,3vw,48px);
+  --left:clamp(122px,11vw,156px);
+  --right:clamp(140px,12vw,172px);
+  --gap:20px;
+}
+* {box-sizing:border-box}
+body {
+  margin:0; color:var(--ink);
+  background:radial-gradient(ellipse at top,#f5f5f1,transparent 76%),#e9e9e4;
+  min-height:100vh; display:flow-root;
+  font:14px/1.4 Plex,"PingFang SC",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+body::after {
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.033;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 165 165' width='165' height='165' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.85' d='M0 0h165v165H0z'/%3E%3C/svg%3E");
+}
+main,footer {width:min(92%,1376px); margin-inline:auto}
+main {
+  position:relative; margin-top:clamp(20px,3.5vh,48px); padding:0 var(--pad);
+  background:linear-gradient(140deg,#fefefb,#f9f9f6 67%,#f6f6f2);
+  border:1px solid #c6c7bf; border-radius:8px;
+  box-shadow:inset 0 2px 1px white,0 2px 0 #d0d1c9,0 3px 4px #20231817,0 18px 34px -17px #34383035;
+}
+main::before,main::after {
+  content:""; position:absolute; top:20px; bottom:20px; width:9px;
+  background:linear-gradient(#b6b8ae,#b6b8ae) center top 4px / 9px 1px,
+    linear-gradient(#b6b8ae,#b6b8ae) center top / 1px 9px,
+    linear-gradient(#b6b8ae,#b6b8ae) center bottom 4px / 9px 1px,
+    linear-gradient(#b6b8ae,#b6b8ae) center bottom / 1px 9px;
+  background-repeat:no-repeat; opacity:.74; pointer-events:none;
+}
+main::before {left:calc(var(--pad)/2 - 5px)}
+main::after {right:calc(var(--pad)/2 - 5px)}
+header,footer,.summary,#metrics,.toolbar,.step,button {display:flex; align-items:center}
+header {height:70px; border-bottom:1px solid var(--line); gap:11px}
+.logo {width:32px}
+header strong {font-size:19px; letter-spacing:-.5px; font-weight:620}
+h1 {font-size:16px; font-weight:500; margin:0 0 0 8px; padding-left:19px; border-left:1px solid #c7c7bf}
+header time {font:14px var(--mono); margin-left:auto}
+header time span {font:13px Plex,"PingFang SC",sans-serif; margin-left:6px; color:var(--sub)}
+button {font:inherit; border:0; background:none; color:inherit; cursor:pointer; padding:0; gap:7px; justify-content:center; -webkit-tap-highlight-color:#f9611926}
+button:focus-visible,[tabindex]:focus-visible,a:focus-visible {outline:2px solid var(--ember); outline-offset:2px}
+button:disabled {opacity:.3; cursor:default}
+.summary {justify-content:space-between; padding:21px 0 20px}
+#metrics {gap:clamp(48px,7vw,110px)}
+#metrics button {position:relative; flex-direction:column; align-items:flex-start; gap:4px; color:var(--sub); padding:0 0 8px}
+#metrics button::after {content:""; position:absolute; height:3px; bottom:0; width:100%; border-radius:1px}
+#metrics button:hover,#metrics [aria-pressed=true] {color:var(--ink)}
+#metrics button[aria-pressed=false]:hover::after {background:#d2d2ca}
+#metrics button[aria-pressed=true]::after {background:var(--orange)}
+#metrics strong {font-size:clamp(36px,3.8vw,48px); line-height:1.06; letter-spacing:-.042em; font-weight:460}
+.selection {text-align:right; color:var(--sub); font-size:13px}
+.selection time {margin-left:8px; font:13px var(--mono); color:var(--ink)}
+#total {display:block; font:500 24px/1.5 var(--mono); letter-spacing:-.045em; color:var(--ember); margin-top:4px}
+#total small {font:14px Plex,"PingFang SC",sans-serif; letter-spacing:0}
+.well {
+  position:relative; border:1px solid #c7c8c0; border-radius:4px;
+  background:linear-gradient(#f2f2ee,#fafaf7 56%,#f5f5f1);
+  box-shadow:inset 0 2px 5px #32352c16,0 1px 0 white;
+  touch-action:pan-y; user-select:none; -webkit-user-select:none;
+}
+#scope {height:clamp(262px,34vh,360px); position:relative}
+#graph {display:block; width:100%; height:100%}
+svg text {font:12px var(--mono); fill:var(--sub)}
+#graph .tag {fill:#261a12; font:bold 12px var(--mono)}
+#graph .sample {fill:#3c403a; paint-order:stroke; stroke:#f6f6f2; stroke-width:4px; stroke-linejoin:round}
+#cursor {
+  position:absolute; top:34px; bottom:10px; width:1px; pointer-events:none;
+  background:#ed5613; transform:translateX(-.5px); z-index:1;
+}
+.tick.active {fill:var(--ember); font-weight:600}
+#rows {padding:0 0 6px}
+article {
+  display:grid; grid-template-columns:var(--left) minmax(0,1fr) var(--right);
+  align-items:center; min-height:64px; position:relative;
+}
+article::before {content:""; position:absolute; top:0; inset-inline:var(--gap); border-top:1px solid #dadbd3}
+.agent {padding-left:var(--gap)}
+h2 {font-size:15px; font-weight:600; margin:0}
+.agent small,.current small {display:block; color:var(--sub); font-size:12px; margin-top:3px}
+.current {padding-right:var(--gap); text-align:right; min-width:0}
+.current output {font:16px var(--mono); letter-spacing:-.035em}
+.current small {text-overflow:ellipsis; overflow:hidden; white-space:nowrap}
+.bars {width:100%; height:40px; display:block; overflow:visible}
+.toolbar {min-height:68px; gap:18px}
+.toolbar button {min-height:40px; font-size:13px; border-radius:4px; padding:0 8px}
+.toolbar button:not(:disabled):hover {background:#ebebe5}
+.toolbar svg {width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.5}
+.step {gap:3px; font-size:13px}
+.step button {width:36px}
+.step button:first-child {margin-left:-9px}
+#instructions {font-size:12px; color:var(--sub)}
+#pin {border:1px solid #cecec6; padding-inline:12px; background:#fbfbf8; box-shadow:0 1px 1px #33332312}
+#pin[aria-pressed=true],#peak {color:var(--ember)}
+#peak {margin-left:auto; margin-right:-8px}
+footer {justify-content:space-between; padding:16px 0 18px; font-size:12px; color:var(--sub)}
+footer a {color:inherit; text-decoration:none; padding:6px 0}
+footer a:hover {text-decoration:underline; color:var(--ember)}
+@media(max-width:950px) {
+  :root {--left:110px; --right:125px; --gap:14px; --pad:20px}
+  main,footer {width:96%}
+  #metrics {gap:4.6vw}
+  .selection time {font-size:12px}
+  #total {font-size:21px}
+  #scope {height:284px}
+  .toolbar {gap:12px}
+  .current output {font-size:14px}
+  h2 {font-size:14px}
+}
+@media(max-width:700px) {
+  :root {--left:52px; --right:18px; --gap:10px; --pad:13px}
+  main,footer {width:calc(100% - 16px)}
+  main {margin-top:9px}
+  main::before,main::after,header strong,#instructions {display:none}
+  header {height:54px; gap:8px}
+  h1 {margin:0; padding:0; border:0; font-size:15px}
+  .logo {width:26px}
+  header time,header time span {font-size:12px}
+  .summary {display:block; padding:16px 0 10px}
+  #metrics {justify-content:space-between; gap:4px; padding-right:3vw}
+  #metrics button {font-size:13px; padding-bottom:6px}
+  #metrics strong {font-size:clamp(24px,7.8vw,34px)}
+  .selection {margin-top:12px; display:flex; align-items:center; justify-content:space-between; font-size:12px}
+  .selection time {margin-left:2px}
+  #total {font-size:16px; margin:0}
+  #total small {font-size:11px}
+  .well {margin-inline:-5px}
+  #scope {height:235px}
+  svg text {font-size:11px}
+  article {grid-template-columns:auto minmax(0,1fr); min-height:74px; padding-top:5px; row-gap:1px}
+  .agent,.current {display:flex; align-items:baseline; gap:6px; z-index:2; background:#f8f8f4; padding-block:2px}
+  .agent {padding-right:6px}
+  .current {justify-content:flex-start; flex-direction:row-reverse; padding-left:5px}
+  .current small,.agent small {font-size:11px; margin:0}
+  .current output {font-size:13px}
+  .bars {grid-row:2; grid-column:1/-1; margin-left:var(--left); width:calc(100% - var(--left) - var(--right)); height:32px; margin-bottom:6px}
+  .toolbar {min-height:60px; justify-content:space-between; gap:2px}
+  .toolbar button {min-height:44px; padding:0 5px; gap:4px; font-size:12px}
+  .step {font-size:12px; gap:0}
+  .step button {width:44px}
+  #pin {padding-inline:6px}
+  #peak {margin-left:0; margin-right:-5px}
+  footer {padding:6px 6px 12px}
+}
+@media(max-width:365px) {
+  .agent small,.toolbar #pin svg {display:none}
+  .step button {width:36px}
+  #total {font-size:14px}
+  .selection time {font-size:11px}
+}

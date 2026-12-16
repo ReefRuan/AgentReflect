@@ -1,0 +1,10 @@
+target/
+__pycache__/
+*.pyc
+*.sqlite*
+*.db
+*.log
+.env
+.runtime-*/
+.tmp-*/
+.DS_Store

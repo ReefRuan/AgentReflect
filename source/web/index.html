@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Agent Reflect</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#app">跳到内容</a>
+  <header class="topbar">
+    <div class="shell-rail">
+      <a class="brand" href="#observe">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Agent Reflect<small>本机 Agent 工作台</small></span>
+      </a>
+      <nav class="navigation" aria-label="功能">
+        <a data-route="observe" href="#observe"><span aria-hidden="true">▥</span>观测</a>
+        <a data-route="search" href="#search"><span aria-hidden="true">⌕</span>搜索</a>
+        <a data-route="reflection" href="#reflection"><span aria-hidden="true">◇</span>反射</a>
+        <a data-route="analysis" href="#analysis"><span aria-hidden="true">◫</span>本地分析</a>
+        <a data-route="sources" href="#sources"><span aria-hidden="true">▤</span>数据源</a>
+        <a data-route="integrations" href="#integrations"><span aria-hidden="true">↗</span>Agent 接入</a>
+      </nav>
+    </div>
+    <div class="shell-tools">
+      <span id="route-label" class="shell-location"></span>
+      <button id="quick-search" class="quick-search" type="button"><span aria-hidden="true">⌕</span> 搜索会话 <kbd>⌘ K</kbd></button>
+      <span id="scan-state" class="system-state" aria-live="polite">正在连接</span>
+    </div>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <div id="notice" role="status" class="notice" hidden></div>
+</body>
+</html>

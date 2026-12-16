@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.woff2 -text
+# Preserve the original license bytes, including CRLF in upstream notices.
+THIRD-PARTY.txt -text whitespace=cr-at-eol
