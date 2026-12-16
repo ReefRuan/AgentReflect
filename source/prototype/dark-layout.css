@@ -1,0 +1,77 @@
+/* The skin is on the shadow host so switching never reconstructs an active view. */
+:host([data-skin="dark"]){
+  --ink:var(--skin-text);
+  --muted:var(--skin-muted);
+  --mist:var(--skin-panel);
+  --line:var(--skin-line);
+  --ember:var(--skin-accent);
+
+  & .workspace.overview{padding-top:0}
+  & .overview>.boardIndex{
+    background:var(--skin-base);border:0;border-bottom:1px solid var(--line);
+    padding:10px 0;margin:0 0 24px;border-radius:0;box-shadow:none
+  }
+  & .scopeStrip{padding-left:0;gap:12px}
+  & .scopeStrip :is(.scopeClient,.scopeDates){border-color:transparent;border-radius:4px;background:var(--skin-raised)}
+  & .scopeStrip[data-client=cursor] .scopeClient{color:var(--ink);background:var(--skin-hover)}
+  & .scopeStrip :is(.scopeClient,.scopeDates):focus-within{border-color:var(--ember)}
+  & .overview .pageLabel h2:before,& .overview .historyModules>section:not(.clientDeck):before{content:none}
+  & .overview .pageLabel h2{font-size:25px;letter-spacing:-.025em}
+  & .overview .pageLabel .dim{color:var(--muted)}
+  & .overview .facts{
+    background:none;border:none;border-radius:0;box-shadow:none;
+    padding:15px 0 12px;grid-template-columns:1.05fr 1fr 1fr 1fr;column-gap:24px
+  }
+  & .overview .facts .fact:nth-child(n){padding:0;border:0;gap:2px}
+  & .overview .facts .fact strong{font-size:clamp(34px,2.8vw,46px);font-weight:480;letter-spacing:-.045em}
+  & .overview .facts .fact .dim:first-child{color:var(--skin-label);font-size:14px;font-weight:450}
+  & .overview .facts .fact:is(:hover,:focus-visible):after{left:0;right:48%;height:2px;bottom:-8px}
+  & .overview .scopeRow{margin:10px 0 0}
+  & .overview .history .historyModules{row-gap:34px}
+  & .overview .history .historyModules>section:nth-child(n){
+    background:none;box-shadow:none;border:0;border-radius:0;
+    padding:21px 0 0;border-top:1px solid var(--line)
+  }
+  & .overview .history .historyModules>.clientDeck{margin-top:7px}
+  & .deckHeading{margin-bottom:10px}
+  & .deckHeading>.dim{border:none;padding:0}
+  & .overview .deckHeading h3,& .historyModules h3{font-size:19px;font-weight:550}
+  & .overview .history .historyModules[data-columns="2"]{column-gap:32px}
+  & .overview .history .historyModules[data-columns="2"]>section:not(.clientDeck){padding-inline:0}
+  & .boardRail{background:none;box-shadow:none;color:var(--muted)}
+  & .boardRail .boardStop:hover{background:var(--skin-raised)}
+  & .boardRail .boardMarker{background:none}
+  & .boardRail .boardMarker:after{background:var(--ember);border:none;box-shadow:none;height:16px;width:2px;right:4px;top:13px}
+
+  /* One accent for headline values. Lighten it over the branded card surfaces. */
+  & .overview .facts .fact:not(.unknownUsage) strong{color:var(--skin-accent)}
+  & .overview .agentCard .cardScope strong{color:color-mix(in srgb,var(--skin-accent) 45%,white)}
+
+  & .history :is(.pulseFrame,.calendarScroll,.clientReadout,.dayInstrument){background:none;box-shadow:none;border:0;border-radius:0}
+  & .history :is(.pulseFrame,.calendarScroll){padding-inline:0}
+  & .history :is(.segmented,.deckModes){background:none;box-shadow:none;gap:3px}
+  & .history .segmented button[aria-pressed=true],& .deckModes button[aria-pressed=true]{
+    color:var(--ink);background:var(--skin-hover);box-shadow:none;border-radius:4px
+  }
+
+  /* Shared reading surfaces across the directory, session, reflection and management views. */
+  & .projectTable thead th:nth-child(n){background:none;border-radius:0;color:var(--muted)}
+  & .projectTable tbody tr:hover{background:var(--skin-panel)}
+  & #project .sessionBrowser{border:none;box-shadow:none;background:none;border-radius:0;padding-inline:0}
+  & .sessionRail .railItem+.railItem{margin-top:1px}
+  & .sessionRail .railLine{border-radius:0;border-color:transparent;background:none;--node-text:var(--ink)}
+  & .sessionRail .railLine:has(.bubble:is(:hover,:focus-visible)){background:var(--skin-panel)}
+  & .sessionRail .railLine:has([aria-pressed=true],[aria-current=page]){
+    background:var(--skin-raised);border-color:transparent;box-shadow:inset 2px 0 var(--ember)
+  }
+  & .sessionRail .railLine:has([aria-pressed=true],[aria-current=page]):before{content:none}
+  & .rfPage :is(.rfDirectory,.rfInspector,.rfFirst,.riRequest,.riJSON){
+    background:none;border:none;border-radius:0;box-shadow:none
+  }
+  & .rfPage .rfSearch{background:none;box-shadow:none;border:0;border-bottom:1px solid var(--skin-edge);border-radius:0;padding-left:3px}
+  & .rfPage .rfSearch:focus-within{border-color:var(--ember)}
+  & .rfPage .rfDirectory{border-right:1px solid var(--line)}
+  & .rfPage .riRequest,& .rfPage .riJSON{background:var(--skin-panel);border-left:2px solid var(--skin-line)}
+  & .vaultFacts,& .snapshotChart{background:none;border-radius:0;box-shadow:none}
+  & .vaultFacts{border-block:1px solid var(--line)}
+}

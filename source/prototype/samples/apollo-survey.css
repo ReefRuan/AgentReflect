@@ -1,0 +1,142 @@
+/* Apollo Survey uses Focus's plate and shared plot dimensions. */
+[hidden] {display:none!important}
+:root {--right:clamp(164px,14vw,192px); --left:clamp(156px,13vw,182px)}
+body {position:relative}
+#ground {position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+main {margin-top:clamp(26px,3.5vh,48px)}
+header em {
+  font:12px Plex,"PingFang SC",sans-serif; color:var(--sub);
+  margin-right:14px; padding:1px 6px; border:1px solid #d0d2ca; border-radius:3px;
+}
+#metrics button::after {height:2px}
+.well {background:linear-gradient(#f1f2ed,#fcfcf9 54%,#f5f6f2)}
+.filter,.hint {position:absolute; top:11px; color:var(--sub); font-size:12px; line-height:24px}
+.filter {left:var(--gap); z-index:2}
+.hint {right:var(--gap); pointer-events:none}
+#clear {font-weight:550; color:var(--ember); padding:0 6px; background:#feeadc; border-radius:3px}
+#clear:not([hidden])+span {display:none}
+.agent h2, .agent a, .links a, footer nav {display:flex;align-items:center}
+.agent h2 {gap:3px}
+.agent button, .agent a {min-height:32px}
+.agent button {gap:7px}
+.agent button::before {content:"";width:6px;height:6px;border:1px solid #80847c;border-radius:50%}
+.agent button[aria-pressed=true]::before {background:var(--orange);border-color:var(--orange)}
+.agent button[aria-pressed=true],.agent button:hover,.agent a:hover,.current:hover,.current:hover small {color:var(--ember)}
+.agent a {color:#73776e;justify-content:center;width:26px}
+.agent svg,.links svg,.current svg {width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5}
+.agent small {margin:-2px 0 4px 15px}
+.current {
+  display:grid;grid-template-columns:minmax(0,1fr) 16px;
+  align-content:center;justify-items:end;row-gap:3px;column-gap:8px;
+  height:100%;padding:0 calc(var(--gap) - 6px) 0 4px
+}
+.current small {max-width:100%; margin:0; color:#505850}
+.current svg {grid-area:1/2/3/3; color:var(--ember)}
+.current:hover {background:#f4e8db65}
+.current:focus-visible {outline-offset:-3px}
+#strip {display:grid;grid-template-columns:var(--left) minmax(0,1fr) var(--right);align-items:center;
+  padding-bottom:6px;color:var(--sub);font-size:12px}
+#strip>span:first-child {padding-left:calc(var(--gap) + 15px)}
+#strip>span:last-child {text-align:right;padding-right:calc(var(--gap) + 18px)}
+#spans {display:flex}
+#spans button {min-width:0;height:30px}
+#spans button::before {content:"";width:calc(100% - 3px);height:9px;border-radius:1px;background:#c1c5bc}
+#spans button:hover::before {background:#757e74}
+#spans button[aria-pressed=true]::before {background:#eb6422}
+#session {
+  padding:0 var(--gap);min-height:54px;margin-top:12px;background:#262925;color:#fff;
+  border-radius:6px;justify-content:start;gap:18px;width:100%;text-align:left
+}
+#session time {color:#ced2ca;font:12px var(--mono)}
+#session strong {font-size:14px;font-weight:500}
+#session span {margin-left:auto;color:#ffb283;font-size:13px;white-space:nowrap}
+#session:hover {background:#363932}
+footer {position:relative}
+footer nav {gap:22px}
+dialog {
+  position:fixed; padding:0; inset:0 0 0 auto; margin:0; width:min(470px,100%); height:100%;
+  max-height:100%; max-width:100%; background:#fafaf7; color:var(--ink); border:none;
+  border-left:1px solid #c7c9c1; box-shadow:-12px 0 60px #161f1729; overscroll-behavior:contain;
+  --inset:clamp(18px,4vw,34px);
+}
+dialog::backdrop {background:#20241c33}
+.rail,.period,.links {display:flex; align-items:center;justify-content:space-between}
+.rail {
+  position:sticky; top:0; background:#fafaf7; padding:9px var(--inset); color:var(--sub); font-size:13px;
+  border-bottom:1px solid var(--line); z-index:1;
+}
+#close {font:24px Plex; width:42px; height:42px; margin-right:-10px; color:var(--ink)}
+#record {padding:26px var(--inset)}
+.origin {font:13px var(--mono); color:var(--ember)}
+#title {margin:9px 0 21px; font-size:clamp(19px,5.6vw,23px); font-weight:550; line-height:1.4; text-wrap:balance}
+.period {font-size:13px; border-top:1px solid var(--line);padding-top:16px; flex-wrap:wrap; gap:6px}
+.period strong {font:15px var(--mono);color:var(--ember)}
+.histogram {display:flex;gap:3px; padding:20px 0; border-bottom:1px solid var(--line)}
+.histogram button {flex:1; min-width:0; display:flex; gap:0; flex-direction:column; justify-content:end;align-items:center;
+  font:clamp(9px,2.5vw,11px) var(--mono); color:var(--sub); height:104px}
+.histogram b {font-weight:500; color:var(--ink)}
+.histogram i {background:#838980; width:68%; height:calc(var(--height)*.64);margin:6px 0}
+.histogram button:hover i {background:#484f46}
+.histogram [aria-pressed=true] i {background:var(--orange)}
+.histogram [aria-pressed=true] b,.histogram [aria-pressed=true] time {font-weight:600;color:var(--ember)}
+.eventLine.hit {padding-inline:10px;background:#fff0e5;box-shadow:inset 2px 0 var(--orange)}
+.eventLine.hit time {font-weight:600}
+#surrounding {color:var(--ember);font-size:12px;min-height:32px;margin-top:4px}
+#surrounding[aria-pressed=false] ~ .eventLine:not(.hit) {display:none}
+#excerpt:has([aria-pressed=false]) .hit {background:none;box-shadow:none;padding-inline:0}
+h3 {font-size:12px;color:var(--sub);font-weight:500; margin:21px 0 7px}
+#record p {margin:6px 0; line-height:1.75}
+.skills {display:flex;gap:8px;flex-wrap:wrap}
+.skills code {font:12px var(--mono);background:#e9ebe4;padding:4px 6px;border-radius:2px}
+details {margin:19px 0; border-block:1px solid var(--line); padding:14px 0}
+summary {cursor:pointer;font-size:13px}
+details p {font-size:13px;color:#4f534c}
+.links a {font-size:13px; gap:5px; color:var(--ember); text-decoration:none; padding-block:8px}
+.links button {font-size:13px;color:var(--ember);min-height:36px}
+.links a:hover,.agent button:hover {text-decoration:underline; text-underline-offset:4px}
+@media(max-width:950px) {
+  :root {--left:138px;--right:140px}
+  .agent h2 {gap:0}
+  .agent button {gap:4px}
+  .agent small {margin-left:12px}
+}
+@media(max-width:700px) {
+  :root {--left:52px;--right:18px}
+  main {margin-top:9px}
+  .filter {left:6px;top:10px}
+  .filter.far {left:auto;right:6px}
+  #strip>span {display:none}
+  #spans {grid-column:2}
+  #strip {padding:0}
+  #session {display:grid; grid-template-columns:1fr auto; gap:2px 8px;padding:10px}
+  #session span {grid-area:1/2/3/3;font-size:12px}
+  #session strong {font-size:13px}
+  .filter span,.hint {display:none}
+  #clear {font-size:11px}
+  #graph .reading {font-size:10.5px}
+  .histogram {gap:1px}
+  .histogram b {font-size:clamp(8px,2.4vw,11px)}
+  .agent {padding-right:0;gap:1px}
+  .agent small {display:none}
+  .agent a,.agent button {min-height:36px}
+  .agent a {width:30px}
+  .current {display:flex; flex-direction:row; gap:6px; justify-content:end; padding-right:6px; align-items:center; min-height:36px}
+  .current output {order:2;white-space:nowrap}
+  .current small {min-width:0}
+  .current svg {order:3;flex:none}
+  article {padding-top:1px}
+  #instructions,header em {display:none}
+  footer {padding:10px}
+  footer nav {gap:14px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  dialog[open] {animation:reveal .28s cubic-bezier(.17,.84,.29,1)}
+  dialog[open]::backdrop,#session {animation:emerge .24s ease-out}
+  .traces {animation:ink .28s ease-out}
+  @keyframes ink {from{opacity:.55}}
+  .agent a,.current svg,#metrics button::after {transition:transform .18s,background-color .18s}
+  .agent a:hover {transform:translate(1px,-1px)}
+  .current:hover svg {transform:translateX(2px)}
+  @keyframes reveal {from{transform:translateX(35px);opacity:.3}}
+  @keyframes emerge {from{opacity:0}}
+}

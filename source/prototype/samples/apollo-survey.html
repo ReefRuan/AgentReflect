@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Apollo Survey · 开发概览</title>
+  <style>
+    #startup {margin:24vh auto;text-align:center;color:#444942;font:14px "PingFang SC",sans-serif}
+    #startup a {color:#ae3805}
+    body:has(#startup)>:not(#startup) {visibility:hidden}
+  </style>
+</head>
+<body>
+  <div id="startup" role="status">正在加载开发概览…</div>
+  <svg id="ground" aria-hidden="true"></svg>
+  <main>
+    <header>
+      <svg class="logo" viewBox="0 0 38 38" aria-hidden="true">
+        <path d="M3 28 10 9M11 33 20 5M20 33 25 19" stroke="currentColor" stroke-width="3.7"/>
+        <path d="M29 1v6m0 4v6M21 9h6m4 0h6" stroke="var(--orange)" stroke-width="2.7"/>
+      </svg>
+      <strong>Agent Reflect</strong>
+      <h1 class="viewNav"><a href="apollo-survey.html" aria-current="page">开发概览</a><a href="index.html">样例目录</a></h1>
+      <time datetime="2026-12-12"><em>样例</em> 2026.12.12 <span>周六</span></time>
+    </header>
+
+    <nav id="trail" aria-label="看板路径" hidden></nav>
+    <section class="dashboard" aria-label="开发分析">
+      <div class="summary">
+        <div id="metrics" role="group" aria-label="切换观察指标"></div>
+        <div class="selection">
+          <div><span id="kind"></span> <time id="range"></time></div>
+          <output id="total"></output>
+        </div>
+      </div>
+      <section id="directory" aria-label="项目会话与统计" hidden></section>
+      <div class="well">
+        <div class="filter"><button id="clear" hidden></button><span>全部 Agent</span></div>
+        <span class="hint">点项目查看会话</span>
+        <div id="scope" role="slider" tabindex="0" aria-label="观察时段" aria-describedby="instructions"
+             aria-valuemin="0" aria-valuemax="59" aria-orientation="horizontal">
+          <svg id="graph" aria-hidden="true"></svg>
+        </div>
+        <div id="rows"></div>
+        <div id="strip" hidden>
+          <span id="sessionCount"></span><div id="spans"></div><span>会话区间</span>
+        </div>
+        <div id="cursor" aria-hidden="true"></div>
+      </div>
+      <button id="session" aria-haspopup="dialog" hidden>
+        <time></time><strong></strong><span>查看反射　→</span>
+      </button>
+      <div class="toolbar">
+        <div class="step">
+          <button id="prev" aria-label="前 15 分钟"><svg viewBox="0 0 20 20"><path d="m12.5 4-6 6 6 6"/></svg></button>
+          <span>15 分钟</span>
+          <button id="next" aria-label="后 15 分钟"><svg viewBox="0 0 20 20"><path d="m7.5 4 6 6-6 6"/></svg></button>
+        </div>
+        <button id="pin" aria-pressed="false">
+          <svg viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="9" rx="1.4"/><path d="M6.5 9V6a3.5 3.5 0 0 1 7 0M10 12v3"/></svg>
+          <span>固定时段</span>
+        </button>
+        <span id="instructions">移动查看，点击固定</span>
+        <button id="peak">
+          <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.6"/><path d="M10 0v6m0 8v6M0 10h6m8 0h6"/></svg>
+          定位峰值
+        </button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span>Apollo Survey　/　样例数据</span>
+    <nav><a href="apollo.html">原稿</a><a href="apollo-focus.html">Focus</a></nav>
+  </footer>
+  <dialog id="detail" aria-labelledby="title">
+    <div class="rail"><span>会话反射　/　样例</span><button id="close" aria-label="关闭会话" autofocus>×</button></div>
+    <div id="record"></div>
+  </dialog>
+  <script>
+    // Keep requests in small batches for the local preview server. Also works over file://.
+    async function loadSurveyAsset(file) {
+      const css=file.endsWith('.css');
+      for(let attempt=0;attempt<3;attempt++) {
+        const node=document.createElement(css?'link':'script');
+        if(css) {node.rel='stylesheet';node.href=file;}
+        else node.src=file;
+        const loaded=await new Promise(resolve=>{
+          node.onload=()=>resolve(true);
+          node.onerror=()=>resolve(false);
+          document.head.append(node);
+        });
+        if(loaded) return;
+        node.remove();
+        await new Promise(resolve=>setTimeout(resolve,140*(attempt+1)));
+      }
+      throw new Error(file);
+    }
+    (async()=>{
+      const status=document.getElementById('startup');
+      try {
+        const extra=new URLSearchParams(location.search).has('session')
+          ? ['apollo-survey-session.css','apollo-survey-session.js'] : [];
+        for(const file of ['apollo-focus.css','../apollo-team-nav.css','apollo-survey.css','apollo-survey-board.css',
+                           'sample.js','context.js','apollo-survey-board.js',...extra,'apollo-survey.js']) {
+          await loadSurveyAsset(file);
+        }
+        status.remove();
+        window.dispatchEvent(new Event('resize'));
+      } catch(error) {
+        status.textContent=error.message+' 未能加载。';
+        const retry=document.createElement('a');
+        retry.href=location.href;
+        retry.textContent='重新加载';
+        status.append(retry);
+      }
+    })();
+  </script>
+</body>
+</html>

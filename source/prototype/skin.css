@@ -1,0 +1,76 @@
+/* Component fallbacks retain Apollo's local paper and ink colors.
+   These inherited roles also reach the workspace Shadow DOM. */
+:root[data-skin=dark]{
+  color-scheme:dark;
+  --skin-base:#101214;
+  --skin-panel:#191c20;
+  --skin-raised:#202429;
+  --skin-hover:#2a3036;
+  --skin-line:#343a40;
+  --skin-edge:#606972;
+  --skin-secondary:#9aa5ae;
+  --skin-muted:#aab3bc;
+  --skin-label:#cdd3d8;
+  --skin-text:#f1f3f4;
+  --skin-accent:#ffa96c;
+  --skin-tint:#513222;
+  --skin-blue:#80afff;
+  --skin-blueWash:#283d60;
+  --skin-green:#72d2ae;
+  --skin-red:#ff9688;
+  /* Increasing luminance for counts and tokens, including the secondary metric. */
+  --count1:#713919;--count2:#a95021;--count3:#e97c32;--count4:#ffac61;--count5:#ffdc9d;
+  --token1:#284a7b;--token2:#336bbb;--token3:#589bfa;--token4:#8dc1ff;--token5:#c7e5ff;
+  --ink:var(--skin-text);--paper:var(--skin-panel);--line:var(--skin-line);
+  --muted:var(--skin-muted);--ember:var(--skin-accent);
+  background:var(--skin-base)
+}
+/* The dark workspace sits on the viewport. Keep the outer sheet exclusive to Apollo. */
+[data-skin=dark] body.teamMode,
+:root[data-skin=dark] body.teamMode > main{
+  background:var(--skin-base);border:0;box-shadow:none;border-radius:0
+}
+[data-skin=dark] body.teamMode > main,
+[data-skin=dark] body.teamMode > footer{
+  width:min(100%,1696px);padding-inline:clamp(38px,4.5vw,84px) max(108px,7vw);margin-top:0
+}
+[data-skin=dark] body.teamMode > footer{padding-block:20px;border-top:1px solid var(--line)}
+[data-skin=dark] body.teamMode:before,[data-skin=dark] #ground,[data-skin=dark] #engraving{display:none}
+[data-skin=dark] body.teamMode header{height:68px}
+[data-skin=dark] header .globalNav{background:none;box-shadow:none;border:0;gap:8px;padding:0}
+[data-skin=dark] header .globalNav a[aria-current]:before{
+  inset:auto 12px -16px;height:2px;background:var(--ember);box-shadow:none;border-radius:0
+}
+[data-skin=dark] .methodOrigin{background:var(--skin-raised)}
+[data-skin=dark] header .globalNav a[aria-current] svg{stroke:var(--ember)}
+.dataFooter{display:flex;width:calc(100% - 64px);max-width:1550px;margin:-12px auto 24px}
+.skinPicker{display:flex;align-items:center;gap:4px;margin-left:auto;font:12px/1.4 Plex,"PingFang SC",sans-serif;color:var(--muted,var(--dim))}
+.skinPicker button{display:flex;align-items:center;gap:6px;min-height:32px;padding:4px 7px;white-space:nowrap;font:inherit;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer}
+.skinPicker button::before{content:"";width:6px;height:6px;border-radius:50%;background:transparent}
+.skinPicker button[aria-pressed=true]{color:var(--ink);font-weight:550}
+.skinPicker button[aria-pressed=true]::before{background:var(--skin-accent,#ee5c19)}
+.skinPicker button:hover{color:var(--skin-accent,#af3d09)}
+.skinPicker button:focus-visible{outline:2px solid var(--skin-accent,#af3d09);outline-offset:1px}
+
+/* Broad, low-contrast faces. Specular reflections stay within the 1px edge. */
+:root[data-skin=apollo]{
+  --apollo-card-radius:14px;
+  --apollo-strip-radius:12px;
+  --silver-rule:#bcc2c7;
+  --apollo-edge:linear-gradient(112deg,#c0c7cd,#eef1f3 14%,#b6bec6 28%,#f9fbfc 45%,#c2cad1 62%,#fff 78%,#b8c0c8);
+  --apollo-nav-surface:linear-gradient(180deg,#eceff1,#f4f6f7 76%,#f8f9fa) padding-box,var(--apollo-edge) border-box;
+  --apollo-nav-shade:inset 0 1px 3px #2e41521a,inset 0 -1px 0 #ffffffc9,0 1px 0 white;
+  --apollo-ceramic:linear-gradient(174deg,#fff 30%,#fafbfc);
+  --apollo-lift:inset 0 1px 0 white,0 1px 2px #26354524,0 2px 5px #2635450d;
+  --apollo-divider:linear-gradient(transparent,#bbc2c9 20% 80%,transparent);
+  --apollo-curve:superellipse(1.45);
+  --silver-glint:linear-gradient(105deg,transparent,#97a1ab 24%,#fcfdfe 41%,#8c969e 55%,#fff 73%,transparent);
+}
+[data-skin=apollo] body.teamMode > main{border-radius:20px}
+
+/* Keep the kit suffix on the wordmark baseline in both header variants. */
+.brandName{white-space:nowrap;line-height:1.2}
+.brandKit{
+  display:inline-block;transform:skewX(-10deg);font-size:.9em;font-weight:600;
+  letter-spacing:-.035em;color:var(--skin-accent,#c44508)
+}

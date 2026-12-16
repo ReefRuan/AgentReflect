@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>亮色研究 · Agent Reflect</title>
+<link rel="stylesheet" href="tones.css">
+<script defer src="sample.js"></script>
+<script defer src="tones.js"></script>
+</head>
+<body>
+<header>
+  <div class="frame">
+    <div class="wordmark"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 23 8 8M9 27 17 3M16 30 24 6M25 26 30 11" stroke="currentColor" stroke-width="3.6"/><circle cx="32" cy="5" r="3" fill="var(--accent)"/></svg>Agent Reflect</div>
+    <nav aria-label="亮色方案"></nav>
+    <a href="dark.html#overview">暗色看板 ↗</a>
+  </div>
+</header>
+<main class="frame">
+  <div class="heading">
+    <h1>开发概览<span>.</span></h1>
+    <span class="day">2026 / 12 / 12　周六</span>
+    <small>亮色研究　/　样例数据</small>
+    <button id="palette" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="14" height="14" rx="2"/><path d="M2 9h14M9 2v14"/></svg>查看配色</button>
+  </div>
+  <div class="grid">
+    <section aria-label="活动趋势">
+      <div id="metrics" role="group" aria-label="选择指标"></div>
+      <div class="ruler"><span>每 15 分钟　·　<output id="lock-note">点图固定时刻</output></span><button id="reset">定位峰值 ↗</button></div>
+      <div id="plot" role="slider" aria-label="选择观察时段" aria-valuemin="0" aria-valuemax="59" tabindex="0"></div>
+      <div id="axis"></div>
+    </section>
+    <section>
+      <h2>Agent 分布<small>全天占比</small></h2>
+      <div id="agents"></div>
+    </section>
+    <section class="bottom">
+      <h2>工作目录<small id="metric-label"></small></h2>
+      <div id="projects"></div>
+    </section>
+    <section class="bottom">
+      <h2>时段明细<small id="focus-time"></small></h2>
+      <div id="detail"></div>
+    </section>
+  </div>
+  <footer><strong id="choice"></strong><div id="swatches"></div><p id="idea"></p></footer>
+</main>
+<dialog aria-labelledby="palette-name">
+  <form method="dialog"><h2 id="palette-name"></h2><button aria-label="关闭配色表">关闭　×</button></form>
+  <div id="tones"></div>
+  <p id="contrast"></p>
+  <small>比值按实色和画布计算，点击色值即可复制。</small>
+  <output id="copied" role="status"></output>
+</dialog>
+</body>
+</html>

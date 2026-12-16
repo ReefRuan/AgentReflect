@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>开发概览 · 四周标记与浅浮雕研究</title>
+<style>
+@font-face{font-family:Plex;src:url(../fonts/ibm-plex-sans-latin-wght-normal.woff2) format('woff2');font-weight:100 700;font-display:swap}
+*{box-sizing:border-box}
+:root{--ink:#252622;--muted:#646660;--line:#cccdc6;--paper:#fafaf7;--flare:#fa621c;--ember:#af3d09;--mono:"SFMono-Regular",Menlo,Consolas,monospace}
+body{margin:0;min-height:100vh;display:flow-root;position:relative;color:var(--ink);background:#ebebe6;font:15px/1.45 Plex,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+#ground,#engraving{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#engraving{z-index:1}
+.plain #ground,.plain #engraving,.no-marks .registration{opacity:0}
+.depth .registration{filter:drop-shadow(0 1px 0 #ffffff75)}
+.registration{stroke:#62665c;stroke-width:.7;fill:none;opacity:.44}
+:where(#ground) .registration{opacity:.36}
+.guides{stroke-width:.7;opacity:.64}
+body[data-spacing="dots"] .guides{stroke-width:1.05;stroke-linecap:round;stroke-dasharray:.1 8;opacity:.55}
+body[data-spacing="bare"] .guides{display:none}
+body:where(.no-marks,.plain) :is(header,.agents){border-color:var(--line)}
+footer{position:relative}
+footer a{color:var(--ember);text-underline-offset:3px}
+@media(min-width:801px){
+ body main,body footer{width:min(90%,1340px)}
+}
+body:before{content:"";pointer-events:none;position:fixed;inset:0;z-index:3;opacity:.038;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 165 165' width='165' height='165' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.85' d='M0 0h165v165H0z'/%3E%3C/svg%3E")}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:hover{color:var(--ember)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+main{width:min(94%,1340px);margin:clamp(16px,3.4vw,56px) auto 0;background:var(--paper);padding:0 clamp(26px,4vw,64px) 22px;border:1px solid #c9c9c3;border-radius:6px;position:relative}
+body.depth main{box-shadow:inset 0 1px 1px white,0 2px 0 #d2d1cb,0 3px 3px #20231817,0 14px 32px -14px #34383030;background:linear-gradient(150deg,#fdfdfa,#f8f8f5 80%,#f4f4f1)}
+header,.brand,.settings,header time,.selector,.agents,.readout,footer,.setting,.label,.toolbar{display:flex;align-items:center}
+header{height:77px;border-bottom:1px solid transparent;gap:18px}
+.brand{font-size:19px;font-weight:600;letter-spacing:-.55px;gap:10px}
+.brand svg{width:33px;height:33px}
+header h1{font-size:16px;font-weight:500;padding-left:20px;border-left:1px solid var(--line);line-height:1.2;margin:0}
+header time{margin-left:auto;gap:12px;font:13px var(--mono);letter-spacing:.03em}
+time small{font:13px Plex,"PingFang SC",sans-serif;color:var(--muted)}
+.selector{gap:clamp(30px,6.4vw,100px);padding:26px 0 22px}
+.selector button{text-align:left;position:relative;color:var(--muted);font-size:14px}
+.selector button[aria-pressed=true],.selector button:hover{color:var(--ink)}
+.selector button[aria-pressed=true] .label:before{content:"";height:8px;width:8px;background:var(--flare);margin-right:7px}
+.selector strong{display:block;font-size:clamp(36px,4.4vw,64px);font-weight:420;letter-spacing:-.06em;line-height:1.12}
+.readout{margin-left:auto;align-self:stretch;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px}
+.readout small,.toolbar span,footer,.agents small{font-size:12px;color:var(--muted)}
+.readout output{font:clamp(16px,1.55vw,22px) var(--mono);color:var(--ember);letter-spacing:-.05em}
+.field{position:relative;border:1px solid #c9cac3;background:#f6f6f2;border-radius:3px;padding:12px 15px}
+.depth .field{background:linear-gradient(178deg,#f1f1ed,#f9f9f6 60%);box-shadow:inset 0 1px 4px #32352c1a,0 1px 0 white}
+#plot{width:100%;height:clamp(276px,25vw,352px);position:relative;cursor:crosshair;touch-action:pan-y;user-select:none}
+#plot svg{display:block;overflow:visible}
+svg text{font:11px var(--mono);fill:var(--muted)}
+#marks{pointer-events:none}
+.no-marks #marks,.no-marks #samples{opacity:0}
+#samples{pointer-events:none}
+#samples path{stroke:#242721;stroke-width:1.25;fill:none}
+#samples circle{fill:#f8f8f5}
+.scale text{dominant-baseline:middle}
+.sample-number{font-size:11px;fill:#343832;paint-order:stroke;stroke:#f6f6f2;stroke-width:4px;stroke-linejoin:round}
+#samples line{stroke:#686b62;stroke-width:.7;stroke-dasharray:2 2}
+#probe{pointer-events:none}
+#probe text{fill:#282315;font-size:12px;letter-spacing:-.03em;font-weight:600}
+.depth #tag{filter:drop-shadow(0px 1.5px 1px #77310e33)}
+.toolbar{gap:16px;min-height:45px}
+.toolbar button{color:var(--ember);font-size:13px;display:flex;gap:7px;align-items:center;margin-left:auto;min-height:38px}
+.toolbar button:hover{text-decoration:underline}
+#status{color:#454741;font:12px var(--mono)}
+.agents{border-top:1px solid transparent;padding-top:21px;gap:0}
+article{width:33.333%;padding-inline:3.3%;border-left:1px solid var(--line)}
+article:first-child{padding-left:0;border-left:0}
+article:last-child{padding-right:0}
+article h2{display:flex;font-size:15px;font-weight:550;gap:8px;align-items:center;margin:0}
+article h2 sup{font:11px var(--mono);color:#767871}
+article h2 b{font:14px var(--mono);margin-left:auto}
+article svg{height:44px;width:100%;display:block;margin:12px 0}
+article small{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+article output{color:var(--ink);font:14px var(--mono);white-space:nowrap}
+article .project{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+footer{width:min(94%,1340px);margin:17px auto 28px;gap:18px;justify-content:space-between}
+.settings{gap:18px}
+.spacing{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:13px}
+.spacing select{font:inherit;color:var(--ink);padding:5px 0;border:0;background:none;cursor:pointer}
+.spacing select:disabled{cursor:default;opacity:.45}
+.spacing select:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.setting{gap:7px;min-height:36px;font-size:13px}
+.setting i{width:28px;height:16px;border-radius:3px;background:#d5d6d1;position:relative;border:1px solid #c6c7c2}
+.setting i:before{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;background:white;box-shadow:0 1px 2px #30312b30;border-radius:1px}
+.setting[aria-pressed=true] i{background:#41423d;border-color:#41423d}
+.setting[aria-pressed=true] i:before{transform:translateX(12px);background:#ff9254}
+@media(min-width:800px){
+ .agents article{flex:1;width:auto;min-width:0}
+}
+@media(max-width:800px){
+ main{width:96%;padding:0 22px 18px}
+ .selector{gap:5.6vw}
+ .selector strong{font-size:36px}
+ article{padding-inline:2%}
+ article h2{font-size:13px}
+ article h2 b{font-size:12px}
+ article h2 sup{display:none}
+}
+@media(max-width:650px){
+ main{width:calc(100% - 20px);margin-top:10px;padding:0 14px 16px}
+ header{height:58px;gap:8px}
+ header h1{font-size:14px;border:none;padding-left:0}
+ .brand{font-size:0;gap:0}
+ .brand svg{width:26px}
+ header time{font-size:11px;gap:6px}
+ header time small{font-size:11px}
+ .selector{display:grid;grid-template-columns:repeat(3,1fr);padding:19px 0 11px;gap:14px 4px}
+ .selector button{font-size:12px}
+ .selector strong{font-size:clamp(24px,7.6vw,36px)}
+ .readout{grid-column:1/-1;flex-direction:row;width:100%;align-items:center;justify-content:space-between}
+ .readout small{font-size:11px}
+ .readout output{font-size:14px}
+ .field{margin-inline:-5px;padding:7px}
+ #plot{height:225px}
+ .toolbar{gap:8px}
+ .toolbar button,.toolbar span,#status{font-size:11px}
+ .agents{display:grid;padding-top:4px}
+ .agents article{display:grid;grid-template-columns:42% 1fr;align-items:center;column-gap:15px;padding:13px 0;width:100%;border:0;border-bottom:1px solid #dcddd8;row-gap:3px}
+ article:last-child{border:0;padding-bottom:0}
+ article small{grid-row:2;font-size:11px;gap:6px;min-width:0}
+ article output{font-size:11px}
+ article svg{grid-column:2;grid-row:1 / 3;margin:0;height:38px}
+ footer{font-size:11px;gap:0;margin:10px auto 15px;flex-wrap:wrap}
+ footer .settings{width:100%;justify-content:space-between}
+ .settings{gap:12px}
+ .setting,.spacing{font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .field,#marks,#samples,main,#ground,#engraving,.registration{transition:opacity .25s,box-shadow .24s}
+ .setting i:before{transition:transform .18s}
+}
+</style>
+<script src="sample.js"></script>
+<link rel="stylesheet" href="../apollo-team-nav.css">
+
+</head>
+<body class="depth">
+<svg id="ground" aria-hidden="true"></svg>
+<main>
+<svg id="engraving" aria-hidden="true"></svg>
+<header>
+<div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 25 10 7M11 29 19 4M19 30 24 14" stroke="currentColor" stroke-width="3.3"/><path d="M27 2v12M21 8h12" stroke="var(--flare)" stroke-width="2.4"/></svg>Agent Reflect</div>
+<h1 class="viewNav"><a aria-current="page" href="?view=overview">开发概览 · 样例</a><a href="index.html">样例目录</a></h1>
+<time datetime="2026-12-12">2026.12.12 <small>周六</small></time>
+</header>
+<section id="teamView" hidden aria-label="协作观测"></section>
+<div class="selector" role="group" aria-label="观察指标"></div>
+<div class="field">
+<div id="plot" tabindex="0" role="slider" aria-label="读取时段，左右键移动，回车固定或解锁" aria-valuemin="0" aria-valuemax="59"></div>
+</div>
+<div class="toolbar"><span>每 15 分钟</span><span id="status"></span><button id="peak"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor"><circle cx="8" cy="8" r="5"/><path d="M8 0v5m0 6v5M0 8h5m6 0h5"/></svg>定位峰值</button></div>
+<div class="agents"></div>
+</main>
+<footer>
+  <span><span id="dataKind">样例数据</span>　/　<a id="compare" href="apollo-focus.html">试用联动版 ↗</a></span>
+  <label class="spacing">底板线型
+    <select id="spacing">
+      <option value="ticks">短刻度</option>
+      <option value="bare">独立十字</option>
+      <option value="dots">稀疏点线</option>
+    </select>
+  </label>
+  <div class="settings">
+    <button class="setting" id="ground-switch" aria-pressed="true"><i></i>底板纹理</button>
+    <button class="setting" id="marks-switch" aria-pressed="true"><i></i>十字标记</button>
+    <button class="setting" id="depth-switch" aria-pressed="true"><i></i>浅浮雕</button>
+  </div>
+</footer>
+<script>
+const el=s=>document.querySelector(s);
+const bins=allBins.filter(b=>b.day===dayEnd);
+const plot=el('#plot');
+let active=0,selected=0,locked=false,peak,values,levels,areaWidth,left,base,topY;
+const x=i=>left+i*areaWidth/59;
+const y=v=>base-v/levels*(base-topY);
+const value=n=>amount(n,active);
+const stamp=i=>clock(binStart(i));
+const sliceLabel=i=>clock(binStart(i))+' – '+clock(binStart(i+1));
+el('.selector').innerHTML=metrics.map((m,i)=>`<button data-metric="${i}"><span class="label">${m.name}</span><strong>${amount(sum(bins,b=>b[m.key]),i)}</strong></button>`).join('')+
+  '<div class="readout"><small></small><output></output></div>';
+const controls=[...document.querySelectorAll('[data-metric]')];
+controls.forEach((btn,i)=>btn.onclick=()=>{active=i;draw()});
+function draw(){
+  controls.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)));
+  const key=metrics[active].key;
+  const series=agents.map(()=>Array(60).fill(0));
+  bins.forEach(b=>series[b.agentId][b.t]+=b[key]);
+  values=series[0].map((_,t)=>sum(series,row=>row[t]));
+  peak=values.indexOf(Math.max(...values));
+  const increment=[10,5,10000][active];
+  levels=Math.ceil(values[peak]*1.07/(4*increment))*4*increment;
+  const max=Math.max(...series.flat());
+  el('.agents').innerHTML=agents.map((a,i)=>{
+    const share=100*sum(series[i],v=>v)/sum(values,v=>v);
+    return `<article><h2><sup>0${i+1}</sup>${a.name}<b>${share.toFixed(1)}%</b></h2>
+    <svg viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true">${series[i].map((v,t)=>{
+      const h=42*v/max;
+      return `<rect x="${5*t}" y="${44-h}" width="3.5" height="${h}" fill="#343832" opacity="${.35+.61*v/max}"/>`;
+    }).join('')}<rect width="4" fill="var(--flare)" class="time"/></svg>
+    <small><span class="project"></span><output></output></small></article>`;
+  }).join('');
+  if(!locked)selected=peak;
+  drawField();
+}
+// 同一组采样中心决定图内、面板接缝和底板的十字位置。
+function engrave(columns,rows, surface=plot){
+  const ground=el('#ground'), plate=el('#engraving');
+  const W=ground.clientWidth,H=ground.clientHeight;
+  const panel=plate.getBoundingClientRect(), plotBox=surface.getBoundingClientRect();
+  const snap=v=>Math.floor(v)+.5;
+  const X=columns.map(c=>c+plotBox.left),Y=rows.map(r=>r+plotBox.top+scrollY);
+  const dx=columns[1]-columns[0],dy=rows[1]-rows[0];
+  // 以十字为中心向外留白，标记之间没有贯通的线段。
+  function mark(x,y,axes){
+    const cx=snap(x),cy=snap(y);
+    const arms=`M${cx-3.5} ${cy}h7M${cx} ${cy-3.5}v7`;
+    const dotted=document.body.dataset.spacing==='dots';
+    let guides='';
+    for(const sign of [-1,1]){
+      if(axes.includes('x')) guides+=`M${cx+sign*9} ${cy}h${sign*(dotted?dx/2-13:6)}`;
+      if(axes.includes('y') && dy>42) guides+=`M${cx} ${cy+sign*9}v${sign*(dotted?dy/2-13:4)}`;
+    }
+    return `<path d="${arms}"/><path class="guides" d="${guides}"/>`;
+  }
+  const wide=W>800;
+  const footer=el('footer').getBoundingClientRect();
+  const fadeStart=footer.top+scrollY,fadeEnd=footer.bottom+scrollY;
+  // 窄边只保留一行对齐的记号，避免视口刚好切掉半个十字。
+  const margin=panel.left, inset=panel.top+scrollY;
+  let outside='';
+  if(inset>=28) outside+=X.map(x=>mark(x,inset/2,'x')).join('');
+  if(margin>=28){
+    const count=Math.ceil(margin/dx);
+    for(let i=0;i<count;i++){
+      const offset=margin*(i+.5)/count;
+      for(let y=Y[0]%dy;y<H-12;y+=dy){
+        if(y<12) continue;
+        outside+=mark(offset,y,'y')+mark(W-offset,y,'y');
+      }
+    }
+  }
+  for(let y=fadeEnd+dy/2;y<H-12;y+=dy){
+    outside+=X.map(x=>mark(x,y,'xy')).join('');
+  }
+  // 等距细线只从两个对角探出，给面板边缘留出一层浅影。
+  const contours=Array.from({length:30},(_,i)=>{
+    const d=i*5;
+    return `M-5 ${220-d}C90 ${210-d} 78 ${113-d} 207 ${125-d}S359 ${24-d} 506 ${5-d}`;
+  }).join('');
+  ground.innerHTML=`<defs>
+    <linearGradient id="reading-band" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${H}">
+      <stop offset="${(fadeStart-18)/H}" stop-color="white"/>
+      <stop offset="${fadeStart/H}" stop-color="#222"/>
+      <stop offset="${fadeEnd/H}" stop-color="#222"/>
+      <stop offset="${Math.min(1,(fadeEnd+22)/H)}" stop-color="white"/>
+    </linearGradient>
+    <mask id="quiet"><rect width="100%" height="100%" fill="url(#reading-band)"/></mask>
+    <path id="contours" d="${contours}"/>
+  </defs>
+  <g mask="url(#quiet)">
+  <g stroke="#777e6e" stroke-width=".65" fill="none" opacity=".27">
+    <use href="#contours" transform="translate(${W} 0) scale(-1 1)"/>
+    <use href="#contours" transform="translate(0 ${H}) scale(1 -1)" opacity="${wide?1:.64}"/>
+  </g>
+  <g class="registration">${outside}</g></g>`;
+  const rail=[el('header').getBoundingClientRect().bottom-1,surface===plot ? el('.agents').getBoundingClientRect().top : plotBox.bottom];
+  const jointMarks=rail.map(y=>X.map(x=>mark(x-panel.left,y-panel.top,'x')).join('')).join('');
+  const edge=wide?22:10;
+  let sides='', graduations='';
+  if(W>650){
+    for(const [x,dir] of [[edge,1],[panel.width-edge,-1]]){
+      rows.forEach(r=>{sides+=mark(x,plotBox.top-panel.top+r,'')});
+      for(let step=-20;step<=20;step++){
+        if(step%10===0)continue;
+        const y=plotBox.top-panel.top+rows[1]+step*dy/10;
+        graduations+=`M${snap(x)} ${snap(y)}h${dir*(step%5===0?6:2.5)}`;
+      }
+    }
+  }
+  plate.innerHTML=`<path d="${graduations}" stroke="#9a9c91" stroke-width=".75" opacity=".55"/>
+    <g class="registration">${jointMarks}${sides}</g>`;
+}
+function drawField(){
+  if(document.body.classList.contains('teamMode')){
+    const surface=document.querySelector('#teamView').shadowRoot?.querySelector('#chart') || document.querySelector('#teamView');
+    const {width:w,height:h}=surface.getBoundingClientRect();
+    if(w>0 && h>0) engrave(Array.from({length:7},(_,i)=>w*(i+1)/8),[h/4,h/2,h*3/4],surface);
+    return;
+  }
+  const w=plot.clientWidth,h=plot.clientHeight,narrow=w<600;
+  left=active===2?65:narrow?39:48;
+  areaWidth=w-left-20;
+  topY=35;base=h-31;
+  // 十字、坐标轴、底板共享时间和数值，换指标或变宽时一起重算。
+  const hours=narrow?[16,32,48]:[8,16,24,32,40,48,56];
+  const labelsAt=[0,...hours];
+  if(narrow && x(59)-x(48)>43)labelsAt.push(59);
+  const scale=Array.from({length:5},(_,i)=>levels*i/4);
+  const columns=hours.map(x),rows=scale.slice(1,-1).reverse().map(y);
+  const ticks=Array.from({length:60},(_,i)=>`<path d="M${x(i)} ${base}v${i%4?4:9}M${x(i)} ${topY}v-${i%4?3:7}" stroke="#979b93" stroke-width=".7"/>`).join('');
+  const guides=scale.map((v,j)=>{
+    return `<text data-level="${v}" x="${left-10}" y="${y(v)}" text-anchor="end">${active===2 && v?v/1000+'K':v}</text>
+      <path d="M${left} ${y(v)}h${areaWidth}" stroke="${j===0?'#989b92':'#cccec7'}" stroke-width=".7" stroke-dasharray="${j===0?'none':'1 4'}"/>`;
+  }).join('');
+  // 优先在折线以上留出数字宽度，谷底处将数字放在十字下方。
+  const samples=hours.map(t=>{
+    const label=value(values[t]),half=label.length*3.4+2;
+    const radius=Math.ceil(half/(x(1)-x(0)));
+    const nearby=values.slice(Math.max(0,t-radius),t+radius+1);
+    const cy=y(values[t]),above=Math.min(cy-11,y(Math.max(...nearby))-6);
+    const below=Math.max(cy+18,y(Math.min(...nearby))+14);
+    const ty=below<base-4 && cy-above>below-cy+5?below:above;
+    return {t,cy,ty,label};
+  });
+  const crosses=scale.slice(1,-1).map(v=>`<g data-level="${v}" transform="translate(0 ${y(v)})">${samples.map(({t,cy,ty})=>{
+    if(y(v)>Math.min(ty-12,cy-10) && y(v)<Math.max(cy+10,ty+7))return '';
+    return `<path d="M${x(t)-3.5} 0h7 M${x(t)} -3.5v7"/>`;
+  }).join('')}</g>`).join('');
+  const points=samples.map(({t,cy,ty,label})=>`<g data-sample="${t}" transform="translate(${x(t)} ${cy})">
+    ${ty<cy-16?`<line y1="-6" y2="${ty-cy+3}"/>`:ty>cy+22?`<line y1="6" y2="${ty-cy-11}"/>`:''}
+    <circle r="4.5"/><path d="M-5 0H5M0 -5V5"/>
+    <text class="sample-number" text-anchor="middle" y="${ty-cy}">${label}</text>
+  </g>`).join('');
+  const labels=labelsAt.map(t=>`<text data-tick="${t}" x="${x(t)}" y="${h-4}" text-anchor="middle">${stamp(t)}</text>`).join('');
+  function path(fraction){
+    const yp=i=>y(values[i]*fraction);
+    let d=`M${left} ${yp(0)}`;
+    for(let i=1;i<values.length;i++){
+      const dx=areaWidth/59*.38;
+      d+=`C${x(i-1)+dx} ${yp(i-1)} ${x(i)-dx} ${yp(i)} ${x(i)} ${yp(i)}`;
+    }
+    return d;
+  }
+  const count=narrow?15:32;
+  const texture=Array.from({length:count-1},(_,i)=>{
+    const f=(i+1)/count;
+    return `<path d="${path(f)}" stroke="#454940" stroke-width=".72" opacity="${.12+f*f*.38}"/>`;
+  }).join('');
+  plot.innerHTML=`<svg width="100%" height="100%" aria-hidden="true">
+    <defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#a5aaa1" stop-opacity=".33"/><stop offset="1" stop-color="#c3c8bb" stop-opacity=".055"/></linearGradient></defs>
+    <g class="scale">${guides}</g>${ticks}${labels}
+    <path d="${path(1)}V${base}H${left}Z" fill="url(#shade)"/>
+    <g fill="none">${texture}<path d="${path(1)}" stroke="#272b27" stroke-width="1.6"/></g>
+    <g id="marks" stroke="#343832" opacity=".55" stroke-width=".9">${crosses}</g>
+    <g id="projection"></g><g id="samples">${points}</g><g id="probe"></g></svg>`;
+  engrave(columns,rows);
+  inspect(selected);
+}
+function inspect(t){
+  selected=t;
+  const v=values[t],cx=x(t),cy=y(v),tagX=Math.max(left,Math.min(cx-30,x(59)-60));
+  const label=sliceLabel(t);
+  el('.readout small').textContent=(t===peak?'全天峰值':'当前时段')+'　'+label;
+  el('.readout output').textContent=number(v)+' '+metrics[active].unit;
+  for(const node of plot.querySelectorAll('[data-level]')){
+    node.style.visibility=Math.abs(y(+node.dataset.level)-cy)<19?'hidden':'';
+  }
+  for(const node of plot.querySelectorAll('[data-sample]')){
+    const i=+node.dataset.sample;
+    const dx=x(i)-cx,dy=y(values[i])-cy;
+    const text=node.querySelector('text');
+    const hitLabel=Math.abs(dy+Number(text.getAttribute('y'))-4)<16 &&
+      Math.abs(dx)<text.textContent.length*3.4+13;
+    node.style.visibility=i===t || (Math.abs(dx)<11 && Math.abs(dy)<15) || hitLabel?'hidden':'';
+  }
+  el('#projection').innerHTML=`<path d="M${cx} 25V${base}" stroke="#d6531d" stroke-width="1"/>
+    <path d="M${left} ${cy}H${cx}" stroke="#ce4813" stroke-dasharray="3 3" opacity=".7"/>`;
+  el('#probe').innerHTML=`<g id="tag">
+      <rect x="${tagX}" y="2" width="60" height="22" rx="2" fill="#ff7b39"/>
+      <text x="${tagX+30}" y="17" text-anchor="middle">${stamp(t)}</text>
+      <rect x="0" y="${cy-10}" width="${left-6}" height="20" rx="2" fill="#ff7b39"/>
+      <text x="${(left-6)/2}" y="${cy+4}" text-anchor="middle">${number(v)}</text>
+    </g>
+    <path d="M${cx} ${base}v9" stroke="#ce4813" stroke-width="2"/>
+    <g transform="translate(${cx},${cy})"><circle r="6" fill="var(--paper)" stroke="#ef5d18" stroke-width="1.5"/><path d="M-13 0H-3M3 0H13M0 -13V-3M0 3V13" stroke="#f4550e" stroke-width="2"/><circle r="1.55" fill="#d94409"/></g>`;
+  plot.setAttribute('aria-valuenow',t);plot.setAttribute('aria-valuetext',label+' · '+metrics[active].name+' '+number(v));
+  el('#status').textContent=locked?'已固定 · 点击解锁':'点击固定时刻';
+  document.querySelectorAll('article').forEach((a,i)=>{
+    const bin=bins.find(b=>b.t===t&&b.agentId===i);
+    const bar=a.querySelector('svg').children[t];
+    const current=a.querySelector('.time');
+    for (const attr of ['x','y','height']) current.setAttribute(attr,bar.getAttribute(attr));
+    a.querySelector('.project').textContent=bin?.project||'无记录';
+    a.querySelector('output').textContent=bin?number(bin[metrics[active].key])+(plot.clientWidth<600?'':' '+metrics[active].unit):'—';
+  });
+}
+function indexAt(e){
+  const box=plot.getBoundingClientRect();
+  const px=e.clientX-box.left,py=e.clientY-box.top;
+  if(e.type==='click'&&!document.body.classList.contains('no-marks')){
+    for(const node of plot.querySelectorAll('[data-sample]')){
+      if(node.style.visibility==='hidden')continue;
+      const t=Number(node.dataset.sample);
+      const label=node.querySelector('text').getBoundingClientRect();
+      if(Math.hypot(x(t)-px,y(values[t])-py)<10 ||
+        (e.clientX>=label.left&&e.clientX<=label.right&&e.clientY>=label.top&&e.clientY<=label.bottom))return t;
+    }
+  }
+  return Math.max(0,Math.min(59,Math.round((px-left)*59/areaWidth)));
+}
+plot.onpointermove=e=>{const t=indexAt(e);if(!locked&&selected!==t&&(e.pointerType==='mouse'||e.buttons))inspect(t)};
+plot.onclick=e=>{const t=indexAt(e);locked=!locked||t!==selected;inspect(t)};
+plot.onkeydown=e=>{
+  if(e.key==="Home"||e.key==="End"){e.preventDefault();locked=true;inspect(e.key==="Home"?0:59)}
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();locked=!locked;inspect(selected)}
+  if(e.key==='Escape'){locked=false;inspect(selected)}
+  if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();locked=true;inspect(Math.min(59,Math.max(0,selected+(e.key==='ArrowRight'?1:-1))))}
+};
+el('#peak').onclick=()=>{locked=false;inspect(peak)};
+const spacing=el('#spacing');
+function setSpacing(){
+  const requested=location.hash.slice(1);
+  spacing.value=['bare','dots','ticks'].includes(requested)?requested:'ticks';
+  document.body.dataset.spacing=spacing.value;
+}
+setSpacing();
+spacing.onchange=()=>{
+  history.replaceState(null,'','#'+spacing.value);
+  setSpacing();
+  drawField();
+};
+window.addEventListener('hashchange',()=>{setSpacing();drawField()});
+for(const [id,cls] of [['ground-switch','plain'],['marks-switch','no-marks'],['depth-switch','depth']]){
+  const b=el('#'+id);
+  b.onclick=()=>{
+    document.body.classList.toggle(cls);
+    b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
+    spacing.disabled=document.body.matches('.plain,.no-marks');
+  };
+}
+draw();
+const layoutObserver=new ResizeObserver(drawField);
+layoutObserver.observe(plot);
+layoutObserver.observe(document.body);
+</script>
+</body>
+</html>

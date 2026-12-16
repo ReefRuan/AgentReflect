@@ -1,0 +1,101 @@
+.filterHint{
+  position:fixed;inset:0 auto auto 0;z-index:120;pointer-events:none;user-select:none;
+  width:max-content;padding:7px 11px;border-radius:6px;white-space:nowrap;
+  background:var(--skin-hover,#20221ff7);color:#fff;font-size:13px;font-weight:500;line-height:18px;
+  box-shadow:0 3px 10px #12151024,inset 0 0 0 1px #fff1;
+}
+.filterHint:before{
+  content:"";display:inline-block;vertical-align:1px;width:11px;height:9px;margin-right:8px;
+  background:linear-gradient(currentColor 0 0) center top/100% 1.5px no-repeat,linear-gradient(currentColor 0 0) center/70% 1.5px no-repeat,linear-gradient(currentColor 0 0) center bottom/35% 1.5px no-repeat;
+  color:#ff874d;
+}
+.overview>.boardIndex{padding:6px 7px;gap:0}
+.scopeStrip,.scopeClient,.scopeDates,.scopeQuick{display:flex;align-items:center;gap:8px}
+.scopeStrip{flex:1;gap:7px;padding:0 0 0 5px;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
+.scopeLabel{display:flex;align-items:center;gap:8px;font-weight:550;color:var(--skin-muted,#555852)}
+.scopeLabel:before{content:"";width:14px;height:12px;background:linear-gradient(currentColor 0 0) center top/100% 2px no-repeat,linear-gradient(currentColor 0 0) center/70% 2px no-repeat,linear-gradient(currentColor 0 0) center bottom/35% 2px no-repeat}
+.scopeClient,.scopeDates{min-height:32px;padding:3px 8px;border:1px solid var(--skin-line,#d6d8d0);border-radius:6px;background:var(--skin-panel,#fff);gap:6px}
+.scopeStrip:not([data-client=""]) .scopeClient,.scopeDates.active{color:var(--skin-accent,#943100);background:var(--skin-raised,#fff4e9);border-color:var(--skin-tint,#f2b896)}
+.scopeStrip[data-client=dsh] .scopeClient{color:var(--skin-blue,#143e97);border-color:var(--skin-blueWash,#a8c2fa);background:var(--skin-raised,#eff4ff)}
+.scopeStrip[data-client=cursor] .scopeClient{color:var(--skin-panel,white);background:var(--skin-text,#24262b);border-color:var(--skin-text,#24262b)}
+.scopeStrip :is(select,input){height:24px;min-width:0;margin:0;padding:0;background:transparent;border:none;color:inherit;font:inherit}
+.scopeStrip select{cursor:pointer;font-weight:550;max-width:134px}
+.scopeStrip input{width:120px}
+.scopeWhen{min-width:4em;text-align:center;border-left:1px solid var(--skin-line,#d6d8d0);padding-left:7px;font-weight:550}
+.scopeStrip button{padding:4px 7px;white-space:nowrap;border-radius:4px;color:inherit}
+.scopeStrip button:is(.removeDates,.removeAgent){padding:0;width:19px;font-size:17px;line-height:20px}
+.scopeStrip button:hover:not(:disabled,[aria-pressed=true]){background:#8882}
+.scopeQuick{gap:1px}
+.scopeStrip .homeLayout{margin-left:auto}
+.scopeStrip .scopeQuick button{padding-inline:4px}
+.scopeStrip button[aria-pressed=true]{background:var(--ink);color:var(--skin-panel,#fff)}
+.scopeStrip .scopeReset{color:var(--ember)}
+.scopeStrip .scopeReset:disabled{color:var(--skin-muted,#737770)}
+.agentCard:has([aria-current=true]){outline:2px solid var(--signal);outline-offset:3px}
+:host([data-skin=dark]) .agentCard[data-agent=dsh]:has([aria-current=true]){outline-color:var(--skin-blue,#1743b2)}
+:host([data-skin=dark]) .agentCard[data-agent=cursor]:has([aria-current=true]){outline-color:var(--skin-muted,#202124)}
+.scopeBrush{position:absolute;top:0;bottom:0;background:#ff792125;border-inline:2px solid var(--signal);pointer-events:none}
+.pulsePlot{user-select:none;touch-action:pan-y}
+.heat:disabled{cursor:default;opacity:.28}
+
+.scopeDate{position:relative;display:flex;align-items:center;justify-content:center;height:24px;min-width:93px;cursor:pointer}
+.scopeDate .scopeDateText:after{content:"";display:inline-block;width:10px;height:10px;margin-left:8px;vertical-align:-1px;border:1px solid;border-radius:2px;background:linear-gradient(currentColor 0 0) 0 2px/100% 1px no-repeat}
+.scopeStrip .scopeDate input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.scopeDate:focus-within{outline:2px solid var(--signal);outline-offset:2px;border-radius:2px}
+.scopeDate input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.scopeStrip button[hidden]{display:none}
+.calendar .yearGrid.shortRange{grid-template-rows:20px;grid-auto-rows:auto;align-items:center;gap:8px}
+.shortRange .monthLabel{align-self:center;justify-self:start;font:12px var(--mono)}
+.shortRange .weekLabel{text-align:center}
+.calendar[data-weeks] .shortRange .heat{font-size:13px;font-weight:550;color:light-dark(#242420,#fff)}
+.calendar[data-weeks] .shortRange .heat:is(.level4,.level5){color:light-dark(white,#111217);text-shadow:0 1px 2px light-dark(#682506,transparent)}
+.shortRange .heat:disabled{visibility:hidden}
+.calendar[data-weeks] .shortRange .heat.level3{color:#111217}
+
+/* A continuous surface under the controls. Keep the menu outside the clipped rim. */
+:host([data-skin=apollo]) .overview>.boardIndex{
+  border:1px solid transparent;corner-shape:var(--apollo-curve);
+  background:linear-gradient(176deg,#fcfdfe,#f2f4f6 60%,#f8f9fa) padding-box,
+    var(--apollo-edge) 45% 50% / 160% 100% border-box;
+  box-shadow:inset 0 1px 0 white,inset 0 -1px 1px #5265780a,0 2px 4px #2434470b;
+  & .scopeStrip{gap:10px;padding-left:8px}
+  & .scopeLabel{color:#505a63}
+  & .scopeClient select{max-width:160px}
+  & :is(.scopeClient,.scopeDates,.homeLayout){
+    position:relative;background:transparent;border-color:transparent;
+    border-radius:7px;corner-shape:var(--apollo-curve)
+  }
+  & :is(.scopeClient,.scopeDates,.scopeQuick,.panels):before{
+    content:"";position:absolute;left:-6px;top:50%;transform:translateY(-50%);
+    width:1px;height:23px;background:var(--apollo-divider);pointer-events:none
+  }
+  & .scopeQuick{position:relative;gap:3px}
+  & .scopeQuick button{padding:6px 8px;border-radius:7px;corner-shape:var(--apollo-curve)}
+  & .scopeWhen{border:0;color:#505a63}
+  & .scopeDates.active .scopeWhen{color:inherit}
+  & .scopeStrip[data-client=cursor] .scopeClient{color:#292c32}
+  & :is(.scopeClient,.scopeDates):is(:hover,:focus-within),
+  & .scopeQuick button:not([aria-pressed=true]):hover,
+  & .homeLayout button:not([aria-pressed=true]):hover{background:#ffffffc9}
+  & .scopeStrip button[aria-pressed=true]{
+    color:var(--ember);background:var(--apollo-ceramic);box-shadow:var(--apollo-lift)
+  }
+  & .homeLayout{gap:4px;padding:0}
+  & .homeLayout button{height:32px;border-radius:7px;corner-shape:var(--apollo-curve)}
+  & .panels{margin-left:14px;padding-left:0}
+  & .panels:before{left:-7px}
+  & .panels summary{color:var(--ember);border-color:transparent;background:transparent}
+  & .panels[open] summary,& .panels summary:hover{background:#fff3eb;color:#993506}
+}
+@media(prefers-reduced-motion:no-preference){
+  @supports(animation-timeline:scroll()){
+    :host([data-skin=apollo]) .overview>.boardIndex{
+      animation:edgeReflection linear both;
+      animation-timeline:scroll(root)
+    }
+  }
+}
+@keyframes edgeReflection{
+  from{background-position:0 0,0% 50%}
+  to{background-position:0 0,100% 50%}
+}

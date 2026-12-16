@@ -1,0 +1,17 @@
+.queryLinks{display:flex;align-items:center;gap:16px}
+.queryLinks button,#queryTrace button{font:inherit;cursor:pointer;color:var(--ink);border:0;background:transparent;padding:5px}
+.queryLinks button:hover,#queryTrace button:hover{color:var(--ember)}
+#queryTrace{width:760px;padding:28px 32px;border:1px solid var(--skin-line,#cacbc5);border-radius:7px;background:var(--skin-panel,#fcfcfa);color:var(--ink);box-shadow:0 16px 64px #24262230}
+#queryTrace::backdrop{background:#20221e50}
+#queryTrace .traceTop{display:flex;justify-content:space-between;align-items:center}
+#queryTrace h2{font-size:22px;margin:0;border-left:4px solid var(--flare);padding-left:12px}
+#queryTrace p{font-size:14px;color:var(--muted);margin:10px 0 20px}
+#queryTrace .traceList{max-height:60vh;overflow:auto}
+#queryTrace section{border-top:1px solid var(--skin-line,#d2d3cc);padding:16px 0}
+#queryTrace section div{display:grid;align-items:center;grid-template-columns:88px 124px 1fr 90px 110px 65px;font-size:14px;font-variant-numeric:tabular-nums}
+#queryTrace section div b{text-align:right;padding-right:10px}
+#queryTrace section code,#queryTrace section time,#queryTrace a span{color:var(--muted)}
+#queryTrace .warn{color:var(--ember)}
+#queryTrace section a{display:inline-flex;gap:10px;align-items:center;border:1px solid var(--skin-line,#dcddd7);line-height:26px;border-radius:4px;margin:12px 8px 0 0;padding:0 9px;font:13px/28px monospace;text-decoration:none;color:var(--ink)}
+#queryTrace section a:hover,#queryTrace section a:focus-visible{background:var(--skin-raised,#ffefe3);border-color:var(--flare)}
+#queryTrace a span{font:12px system-ui}

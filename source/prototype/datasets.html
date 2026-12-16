@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="skin.js"></script>
+<link rel="stylesheet" href="skin.css">
+<title>数据接口 · Agent Reflect</title>
+<link rel="stylesheet" href="datasets.css">
+<link rel="stylesheet" href="lineage.css">
+<main>
+  <header>
+    <a href="/apollo.html?view=home" class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 25 10 7M11 29 19 4M19 30 24 14" stroke="currentColor" stroke-width="3.3"/><path d="M27 2v12M21 8h12" stroke="#fe631f" stroke-width="2.4"/></svg><span class="brandName">Agent Reflect <span class="brandKit">kit</span></span></a>
+    <a id="dataBack" href="/apollo.html?view=protection&tab=catalog">数据管理</a> / <b>数据接口</b>
+    <span class="push muted">本机只读</span>
+    <a class="api" href="/api/v1/datasets">API v1</a>
+  </header>
+</main>
+<footer class="dataFooter">
+  <div class="skinPicker" id="skin" role="group" aria-label="皮肤">
+    <button type="button" data-theme="apollo" aria-pressed="true">Apollo 白橙</button>
+    <button type="button" data-theme="dark" aria-pressed="false">经典深色</button>
+  </div>
+</footer>
+<script type="module">
+  import {mountDatasets} from "./datasets.js";
+  mountDatasets(document);
+</script>
+</html>

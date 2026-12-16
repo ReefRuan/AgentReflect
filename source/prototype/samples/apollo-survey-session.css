@@ -1,0 +1,170 @@
+/* The column boundaries show aggregate periods. The cursor follows excerpt timestamps. */
+.sessionMode {--key:172px;--end:38px;--signal:#ee5b18;--graphite:#2c302b;--lane:36px}
+.sessionMode main {margin-top:24px}
+.sessionMode header {height:60px}
+.sessionMode #trail {padding:17px 0 0;font-size:13px;gap:12px}
+.sheetTitle,.sessionHeading,.toolRow,.measures button {display:flex;align-items:center}
+.sheetTitle {gap:18px;padding:9px 0 18px}
+.sheetTitle h2 {font-size:clamp(20px,2vw,28px);letter-spacing:-.03em;font-weight:580;line-height:1.35}
+.sheetTitle time {font:13px var(--mono);color:var(--sub)}
+.sheetActions {display:flex;gap:19px;align-items:center;margin-left:auto}
+#peakJump {font-size:13px;white-space:nowrap;min-height:36px}
+#peakJump:hover,#peakJump[aria-pressed=true] {color:var(--ember)}
+#peakJump svg {width:16px;height:16px;stroke:currentColor;stroke-width:1.5;fill:none}
+#replay {border-radius:5px;margin-left:auto;background:var(--graphite);color:white;padding:0 14px;min-height:36px;font-size:13px;gap:10px;white-space:nowrap}
+#replay i {border:5px solid transparent;border-left:8px solid #ff914e;border-right:0}
+#replay[aria-pressed=true] i {width:8px;height:10px;border:0;border-inline:3px solid #ff914e}
+#replay:hover {background:#41453f}
+.plotSheet {
+  display:grid;grid-template-columns:var(--key) minmax(0,1fr);grid-template-rows:150px 140px;
+  padding-right:var(--end);border:1px solid #c9cbc2;border-radius:5px;
+  box-shadow:inset 0 2px 5px #34382c14,0 1px white;background:linear-gradient(#f3f4ef,#fcfcf8 53%,#f4f5ef);
+}
+.measures {display:grid;grid-template-rows:repeat(3,1fr);margin:10px 22px 12px 14px}
+.measures button {border-bottom:1px solid #d7d9d1;gap:4px;justify-content:space-between;color:#535950;font-size:12px;padding:0 7px}
+.measures button b {font:500 16px var(--mono);letter-spacing:-.05em}
+.measures button:hover,.measures button[aria-pressed=true] {color:var(--ember)}
+.measures button[aria-pressed=true] {box-shadow:inset 2px 0 0 var(--orange);background:#edece4}
+.plotKey {grid-column:1;grid-row:2;position:relative;display:flex;flex-direction:column;margin-inline:21px 26px}
+.plotKey small {position:absolute;bottom:1px;left:0;color:var(--sub);font-size:11px;line-height:30px}
+.plotKey span {display:flex;justify-content:space-between;align-items:center;height:var(--lane);font-size:13px}
+.plotKey b {font:12px var(--mono);color:var(--sub)}
+#sessionPlot {position:relative;grid-column:2;grid-row:1/-1}
+#binPlot {height:127px;display:flex;padding-top:33px;border-bottom:1px solid #969d92;position:relative;
+  background:linear-gradient(90deg,#c8cfc5 0 38%,transparent 38%) 0 80px / 5px 1px repeat-x}
+#binPlot button {height:100%;position:relative;flex:1;align-items:end;min-width:0}
+#binPlot button:before,#binPlot:after {content:"";position:absolute;bottom:-6px;left:0;height:7px;border-left:1px solid #7d877a}
+#binPlot:after {left:auto;right:0}
+#binPlot button span {
+  display:block;position:relative;width:calc(100% - 4px);height:var(--level,var(--bar));min-height:1px;
+  background:repeating-linear-gradient(to bottom,#6771668c 0 1px,transparent 1px 4px),
+    linear-gradient(#a6b0a39c,#d2d8c939);
+  border-top:2px solid #343b32;
+}
+#binPlot button b {position:absolute;left:50%;top:-25px;transform:translateX(-50%);font:12px var(--mono);white-space:nowrap;background:#f4f5ef;padding:2px 4px;z-index:3}
+#binPlot button:hover span {background-color:#abb4a749}
+#binPlot button[aria-pressed=true] span {background:repeating-linear-gradient(to bottom,#de54188c 0 1px,transparent 1px 4px),linear-gradient(#ff945f85,#fdd7b91a);border-color:var(--orange)}
+#binPlot button[aria-pressed=true] b {background:#ff813e;color:#221810;font-weight:600;border-radius:2px}
+#binPlot time {position:absolute;left:0;bottom:-23px;font:11px var(--mono);color:var(--sub);transform:translateX(-50%);background:#f8f9f4;z-index:2}
+#binPlot>time {left:100%}
+#eventPlot {position:relative;height:108px;margin-top:23px}
+#eventPlot svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#eventPlot path,#eventPlot polyline {vector-effect:non-scaling-stroke;fill:none;stroke:#b6bbaa;stroke-dasharray:2 4;stroke-width:1}
+#eventPlot polyline {stroke:#737c6e;stroke-dasharray:none;stroke-width:1.2}
+#eventPlot button {position:absolute;transform:translateX(-50%);width:34px;height:36px;z-index:4;border-radius:3px}
+#eventPlot button i {width:9px;height:9px;border:1.5px solid #31392f;background:#f8faf3;border-radius:50%}
+#eventPlot [data-lane="1"] i {border-radius:1px;transform:rotate(45deg)}
+#eventPlot [data-lane="2"] i {border-radius:1px;background:#31392f}
+#eventPlot button:hover i {box-shadow:0 0 0 4px #ff8a4533;border-color:var(--signal)}
+#eventPlot [aria-pressed=true] i {opacity:0}
+#hair {position:absolute;top:6px;bottom:24px;width:1px;z-index:1;background:var(--signal);pointer-events:none;transform:translateX(-50%)}
+#hair i {position:absolute;left:50%;top:calc(144px + var(--row));transform:translate(-50%,-50%);width:16px;height:16px;background:radial-gradient(circle,var(--signal) 2px,#fffcf5 2.5px);border-radius:50%;border:1.5px solid var(--signal)}
+#hair i:before,#hair i:after {content:"";position:absolute;top:50%;left:50%;width:26px;height:1.5px;background:linear-gradient(90deg,var(--signal) 0 32%,transparent 32% 68%,var(--signal) 68%);transform:translate(-50%,-50%)}
+#hair i:after {transform:translate(-50%,-50%) rotate(90deg)}
+#hair time {position:absolute;top:100%;left:50%;transform:translateX(-50%);color:#26190c;background:#ff853f;font:600 12px var(--mono);border-radius:2px;padding:3px 6px}
+.sessionBottom {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:4%;padding:6px 0 22px}
+.sessionHeading {gap:14px;min-height:53px;border-bottom:1px solid var(--line)}
+.sessionHeading h3,.sessionHeading button[aria-pressed] {font-weight:580;font-size:15px;color:var(--ink);margin:0}
+.sessionHeading button {min-height:36px;font-size:13px}
+.sessionHeading button:hover:not(:disabled) {color:var(--ember)}
+#count {margin-right:auto;font:12px var(--mono);color:var(--sub)}
+#earlier,#later {font-size:17px;min-width:30px;margin-inline:-5px}
+#dialogue {position:relative}
+#binReading {display:none}
+#dialogue button {display:grid;width:100%;grid-template-columns:54px 1fr 32px;align-items:start;gap:12px;
+  padding:13px 12px;text-align:left;font-size:14px;line-height:1.6;border-bottom:1px solid #dedfd8;color:#464b42}
+#dialogue button:focus-visible {outline-offset:-3px}
+#dialogue b {display:block;font-size:12px;font-weight:550;color:#61695f;margin-bottom:4px}
+#dialogue time,#dialogue small {font:12px/1.6 var(--mono);color:#666e62}
+#dialogue small {text-align:right}
+#dialogue button:hover {background:#eeefe9}
+#dialogue button[aria-pressed=true] {border-color:transparent;border-radius:5px;box-shadow:inset 3px 0 var(--orange);background:#272b26;color:#fff}
+#dialogue [aria-pressed=true] :is(time,b) {color:#ffab79}
+#dialogue [aria-pressed=true] small {color:#c4c8bf}
+.sessionContext .sessionHeading {gap:28px}
+.sessionContext .sessionHeading button {align-self:stretch;color:var(--sub);font-weight:500}
+.sessionContext .sessionHeading button[aria-pressed=true] {box-shadow:0 2px var(--orange);color:var(--ink);font-weight:600}
+.sessionContext h4 {font-size:12px;font-weight:500;color:var(--sub);margin:15px 0 6px}
+.sessionContext h4 span {font:12px var(--mono);margin-left:4px}
+.sessionContext p {font-size:14px;line-height:1.7;margin:4px 0 12px}
+.sessionContext details {margin:0;padding:10px 0 11px;border-bottom:0}
+.sessionContext summary {font-size:13px}
+.sessionContext details p,#toolPanel p {font-size:13px;color:#4b5348}
+.sessionContext .skills {gap:5px}
+.sessionContext .skills a {font:12px var(--mono);color:#343a32;background:#e9ebe4;border-radius:2px;display:flex;align-items:center;gap:5px;padding:6px 7px;text-decoration:none}
+.sessionContext .skills a:hover {color:var(--ember);background:#faebdf}
+.sessionContext svg {width:12px;height:12px;stroke:currentColor;stroke-width:1.5;fill:none}
+.toolRow {border-bottom:1px solid var(--line);gap:12px;padding:10px 0}
+.toolRow b {font:500 14px var(--mono);min-width:6ch}
+.toolRow span {font-size:12px;color:var(--sub);margin-right:auto}
+.toolRow button {font:13px var(--mono);padding:8px;gap:5px;border-radius:3px}
+.toolRow button:hover,.toolRow button[aria-pressed=true] {color:var(--ember);background:#feeadb}
+#toolPanel p {margin-top:14px}
+@media(prefers-reduced-motion:no-preference){
+  #hair {transition:left .24s cubic-bezier(.22,.77,.2,1)}
+  #hair i {transition:top .24s cubic-bezier(.22,.77,.2,1)}
+  #binPlot button span {animation:rise .32s ease-out;transform-origin:bottom}
+  #dialogue button,.measures button {transition:color .14s,background-color .14s}
+  @keyframes rise {from{transform:scaleY(.6);opacity:.35}}
+}
+@media(max-width:950px) {
+  .sessionMode {--key:148px;--end:29px}
+  .sheetTitle,.sheetActions {gap:12px}
+  .sheetTitle h2 {font-size:19px}
+  .measures {margin-inline:8px 16px}
+  .measures button b {font-size:14px}
+  .plotKey {margin-inline:16px 21px}
+  .sessionBottom {grid-template-columns:minmax(0,1.22fr) minmax(268px,1fr);gap:3%}
+  #dialogue button {grid-template-columns:42px 1fr;column-gap:8px}
+  #dialogue small {display:none}
+  .toolRow {gap:4px}
+  .toolRow button {padding:7px 4px}
+}
+@media(max-width:700px) {
+  .sessionMode {--key:82px;--end:24px}
+  .sessionMode main {margin-top:9px}
+  .sessionMode #trail {gap:6px;font-size:12px;padding-top:12px;flex-wrap:wrap}
+  .sheetTitle {display:grid;grid-template-columns:1fr auto;gap:4px;padding:10px 0 13px}
+  .sheetTitle h2 {grid-column:1/-1;font-size:18px}
+  .sheetTitle time {font-size:12px}
+  #replay {min-height:34px;padding:0 10px;font-size:12px}
+  #peakJump {font-size:12px;gap:4px}
+  .plotSheet {grid-template-rows:auto 150px 140px}
+  .measures {grid-template-columns:repeat(3,1fr);grid-template-rows:1fr;grid-column:1/-1;
+    margin:4px calc(5px - var(--end)) 4px 5px}
+  .measures button {flex-direction:column;align-items:start;padding:7px 8px;gap:3px;border:0}
+  .measures button b {font-size:18px}
+  .measures button[aria-pressed=true] {box-shadow:inset 0 -2px var(--orange)}
+  .plotKey {grid-row:3;margin-inline:7px 0}
+  .plotKey b {display:none}
+  .plotKey span,.plotKey small {font-size:11px}
+  #sessionPlot {grid-row:2/-1}
+  #binPlot {width:100%}
+  #binPlot time {font-size:10px}
+  #binPlot.crowded button:nth-child(even) time {display:none}
+  #binPlot button b {font-size:10px;padding-inline:1px}
+  #eventPlot button {width:28px}
+  #hair time {font-size:10px;padding-inline:4px}
+  .sessionBottom {display:block}
+  .sessionHeading {min-height:48px;gap:10px}
+  .sessionContext .sessionHeading {margin-top:10px}
+  #dialogue button {font-size:13px;padding:11px 9px}
+  #binReading {display:flex;grid-area:2/1;flex-direction:column;align-items:flex-start;justify-content:center;
+    gap:5px;padding:0 0 16px 8px;font:12px var(--mono)}
+  #binReading time span {display:block;margin-top:2px}
+  #binReading small {font:11px Plex,"PingFang SC",sans-serif;color:var(--sub)}
+  #binReading b {font-size:14px;color:var(--ember)}
+  #binPlot.longNumbers button b {display:none}
+  #binPlot.longNumbers button[aria-pressed=true] b {display:block}
+  #binPlot:not(.crowded) button:nth-child(even) time {display:none}
+  .sessionMode footer {flex-wrap:wrap;gap:4px}
+  .sessionMode footer nav {gap:12px;margin-left:auto}
+}
+@media(max-width:365px) {
+  .sheetActions {gap:9px}
+  #peakJump svg {display:none}
+  .sessionMode #trail {gap:4px;font-size:11px}
+  .sessionMode footer>span {font-size:0}
+  .sessionMode footer>span:after {content:'样例数据';font-size:12px}
+  #binPlot button b {font-size:9px;padding-inline:0}
+}
