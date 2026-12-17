@@ -309,6 +309,10 @@ a.cardName:active:after{background:var(--wash)}
   gap:0;padding:0;border-radius:12px;align-items:stretch
 }
 .agentCard.isExpanded .cardFace{position:relative;display:flex;flex-direction:column;min-width:0;padding:22px 20px 16px}
+.agentCard.isExpanded[data-agent=workbuddy] .cardHeader:before{display:none}
+.agentCard.isExpanded[data-agent=workbuddy] .cardName{font-size:21px;white-space:nowrap}
+.agentCard.isExpanded[data-agent=workbuddy] .cardSerial{font-size:10px;padding-right:6px;white-space:nowrap}
+.agentCard.isExpanded[data-agent=workbuddy] .cardState{margin-left:6px;white-space:nowrap}
 .agentCard.isExpanded .cardProfile{display:flex;flex-direction:column;align-items:stretch;gap:16px}
 .agentCard.isExpanded .cardScope{display:flex;align-items:baseline;gap:10px}
 .agentCard.isExpanded .cardScope strong{font-size:44px;order:-1}
@@ -399,3 +403,23 @@ a.cardName:active:after{background:var(--wash)}
 .agentGrid.compactDeck.fiveClients:not(.hasExpanded){grid-template-columns:repeat(6,minmax(0,1fr))}
 .compactDeck.fiveClients:not(.hasExpanded) .agentCard:not(.cloudSlot){grid-column:span 2}
 .compactDeck.fiveClients:not(.hasExpanded) .agentCard:nth-last-child(-n+2 of :not(.cloudSlot)){grid-column:span 3}
+
+/* Keep both scopes aligned under the same project headings. */
+.agentCard .activityFooter{margin-top:auto}
+.agentCard:not(.isExpanded) .activityFooter>:last-child{min-height:48px}
+.projectFooter .cardProjects>.dim,.projectFooter .archiveNumbers{display:none}
+.agentCard.isExpanded .projectFooter .cardProjects{
+  grid-template-columns:auto repeat(3,minmax(0,1fr)) minmax(max-content,1.2fr);
+  gap:3px 7px;align-items:baseline;font-variant-numeric:tabular-nums
+}
+.agentCard.isExpanded .projectFooter .projectFigure{
+  display:grid;grid-row:1/3;grid-template-columns:1fr;grid-template-rows:subgrid;justify-items:end;padding:0;white-space:nowrap
+}
+.agentCard.isExpanded .projectFooter .cardProjects>.dim{display:block;grid-column:1;white-space:nowrap}
+.agentCard.isExpanded .projectFooter .cardProjects>.dim:first-of-type{grid-row:2}
+.agentCard.isExpanded .projectFooter .cardProjects>.dim:last-of-type{grid-row:3}
+.agentCard.isExpanded .archiveNumbers{
+  display:grid;grid-column:2/-1;grid-row:3;grid-template-columns:subgrid;justify-items:end;align-items:baseline
+}
+.archiveNumbers strong,.agentCard.isExpanded .projectFooter .projectFigure strong{font-size:16px;font-weight:550;letter-spacing:-.03em}
+.archiveNumbers :is(.dim,button){grid-column:1/-1;padding:0;font-size:12px}

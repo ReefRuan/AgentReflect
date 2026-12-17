@@ -316,9 +316,45 @@ export function workspace(root,view,signal){
     context.options=projects.filter(p=>!p.missing).map(({id,name})=>({id,name}));
     if(directoryFailed)return {context,stats:box("warning",indexMissing?"尚未找到 Codex 会话索引。":"Codex 项目目录不可用。",button("重试",load))};
     const counts=stats(true);
+    const signal=controller.signal;
+    const archive=box("archiveNumbers");
+    archive.setAttribute("role","status");
+    counts.append(label("未归档"),label("含归档"),archive);
+    let archiveRequested=false;
+    async function compare(){
+      if(archiveRequested||signal.aborted)return;
+      archive.replaceChildren(label("正在读取…"));
+      archiveRequested=true;
+      try{
+        let params={archived:1};
+        const totals=[0,0,0,0],allRows=[];
+        let first;
+        do{
+          const response=await queryDataset("project_summary",params,signal);
+          first??=response;
+          const {rows,next_offset:next}=response.data;
+          allRows.push(...rows);
+          for(const row of rows){
+            if(row.main==null)continue;
+            totals[0]++;
+            totals[1]+=row.main;
+            totals[2]+=row.children;
+            totals[3]+=row.outside;
+          }
+          if(next==null)break;
+          if(next<=(params.offset||0)||!response.meta.snapshot)throw Error("分页无效");
+          params={archived:1,offset:next,snapshot:response.meta.snapshot};
+        }while(true);
+        archive.replaceChildren(...totals.map(n=>h("strong","",format(n))));
+        bindDatasets(archive,()=>({title:"含归档的项目统计",tables:[{name:"project_summary",params:{archived:1},where:{},meta:first.meta,frame:{...first.data,rows:allRows}}]}));
+      }catch{
+        archiveRequested=false;
+        if(!signal.aborted)archive.replaceChildren(button("读取失败，重试",compare));
+      }
+    }
     const missing=projects.filter(p=>p.missing).length;
     if(missing)counts.append(box("warning",missing+" 个目录未读取，仅计可读项目。",button("重试",load)));
-    const activity=box("cardActivity",h("h3","","Codex · 项目动态"));
+    const activity=box("cardActivity",box("line",h("h3","","Codex · 项目动态"),label("仅未归档会话")));
     bindDatasets(activity,()=>({title:"项目动态",tables:[{name:"directory",document:true},...inputs(directoryRead,["project_summary"])]}));
     activity.id="codexActivity";
     activity.hidden=!state.activityOpen;
@@ -376,7 +412,7 @@ export function workspace(root,view,signal){
     }
     distribution();
     projectRanking(rank);
-    return {context,directoryRead,stats:counts,activity,onOpen:value=>{state.activityOpen=value;}};
+    return {context,directoryRead,stats:counts,activity,onOpen:value=>{state.activityOpen=value;if(value)compare();}};
   }
   function projectRanking(rank){
     bindDatasets(rank,()=>({title:"项目分布",tables:inputs(directoryRead,["project_summary"])}));

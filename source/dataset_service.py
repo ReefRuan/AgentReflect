@@ -75,6 +75,8 @@ def catalog(master,definitions=None,extensions=None,daily_views=None):
                           frames=[n for n,d in board_frames.FRAMES.items() if d["source"]==name]))
     for name,spec in board_frames.FRAMES.items():
         params=VIEWS[spec["source"]][1]
+        if name == "project_summary":
+            params = ("archived",)
         items.append(dict(spec,name=name,kind="frame",enabled=True,params=params,shape="table",
                           chain=[name],algorithm_version=named_datasets.ALGORITHM_VERSION))
     for name,definition in (definitions or {}).items():
@@ -129,7 +131,9 @@ def digest(data, source=None):
 
 def read_source(request, name, p):
     server = request.server
-    if p.keys()-set(VIEWS[name][1]):
+    # Only the project_summary frame may request the wider index scope.
+    allowed = {"archived"} if name == "directory" else set(VIEWS[name][1])
+    if p.keys()-allowed:
         raise ValueError
     if name=="directory":
         # Preserve the 503 contract. A missing source differs from a corrupt
@@ -138,7 +142,7 @@ def read_source(request, name, p):
             (server.codex_home / "state_5.sqlite").lstat()
         except FileNotFoundError:
             raise MissingDirectory from None
-        return project_view.directory(server.codex_home, reader=request.index)
+        return project_view.directory(server.codex_home, reader=request.index, archived=p.get("archived")=="1")
     if name=="analytics":
         with server.history.lock:
             if getattr(server.history, "index_failed", False):
@@ -368,6 +372,11 @@ class Request:
                     if k not in requested:
                         applied_defaults.setdefault(target,{})[k]=v
                     params[k]=v
+            if source == "directory" and "archived" in params:
+                if name != "project_summary":
+                    raise ValueError
+                if params["archived"] == "0":
+                    params.pop("archived")
             expected=params.pop("snapshot",None)
             usage = "project_usage" in names
             key=(source,tuple(sorted(params.items())),usage)
@@ -400,6 +409,8 @@ class Request:
                 for target in names:
                     if (key,target) not in self.frames:
                         scoped=raw
+                        if target=="project_summary" and params.get("archived")=="1":
+                            scoped={**raw, "include_archived":True}
                         if target=="project_list" and "project" in params:
                             scoped={**raw,"projects":[p for p in raw["projects"] if p["id"]==params["project"]]}
                         self.frames[key,target]=board_frames.make_frame(target,scoped)

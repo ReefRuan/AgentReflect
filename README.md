@@ -10,7 +10,7 @@
 
 ## 总览看板
 
-ARK 是一款完全在本地运行的开源工具，安装包只有几十 MB。打开总览，就能看到哪些客户端最活跃、哪些项目消耗的 Token 最多。
+程序只有几十 MB，免安装依赖。
 
 [![Apollo 总览中的五种客户端、活动日历与项目用量排行](assets/readme/01-apollo.webp)](assets/readme/01-apollo.webp)
 

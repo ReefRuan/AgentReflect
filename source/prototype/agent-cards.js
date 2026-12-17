@@ -245,7 +245,7 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
       pane.hidden=!active;
       const speedDetail=card.querySelector(".speedDetail");
       if(speedDetail)speedDetail.hidden=!active;
-      toggle.textContent=active?"收起卡片":text;
+      toggle.textContent=active?"收起"+text:text;
       toggle.setAttribute("aria-expanded",String(active));
       if(active===wasOpen)continue;
       if(active){expanded.add(key);open?.();}
@@ -286,7 +286,7 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
   });
   function extras(s){
     const {id}=s;
-    if(id==="codex"&&!project.activity)return box("clientExtra",h("h4","","项目目录 · 未归档"),project.stats);
+    if(id==="codex"&&!project.activity)return box("clientExtra",project.stats);
     const caption=h("h4","","最近新增"),summary=box("activitySummary");
     function showProject(name,rows){
       if(!name){caption.textContent="最近新增";summary.replaceChildren(latest);return;}
@@ -300,12 +300,12 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
     detail.pane.id=id+"Activity";
     toggle.setAttribute("aria-controls",detail.pane.id);
     panels.set(id,{...detail,toggle,text});
-    if(id==="codex")return box("clientExtra",box("line",h("h4","","项目目录 · 未归档"),toggle),project.stats);
+    if(id==="codex")return box("clientExtra activityFooter projectFooter",box("line",h("h4","","项目与协作"),toggle),project.stats);
     const last=s.days.filter(row=>row.day&&row.sessions>0).sort((a,b)=>b.day.localeCompare(a.day))[0];
     const latest=last?box("activityLatest",h("time","",last.day),label("新建"),h("strong","",fmt(last.sessions)),label("条会话")):
       box("activityLatest",label(s.unknown_date?"没有可确认的会话日期":"暂无新增会话"));
     summary.append(latest);
-    return box("clientExtra",box("line",caption,toggle),summary);
+    return box("clientExtra activityFooter",box("line",caption,toggle),summary);
   }
   function createCard(id){
     const s=sources.find(item=>item.id===id);

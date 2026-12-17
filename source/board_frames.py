@@ -36,7 +36,7 @@ FRAMES = {
         "weekday:integer sessions:integer known:integer tokens:integer peak_day peak_sessions:integer"),
     "project_usage": _frame("directory", "项目用量 · 按会话创建日统计累计 Token",
         "project agent day main:integer children:integer known:integer tokens:integer"),
-    "project_summary": _frame("directory", "未归档项目概况",
+    "project_summary": _frame("directory", "项目概况（默认未归档）",
         "project main:integer children:integer delegated:integer outside:integer depth:integer "
         "latest:integer unknown_dates:integer"),
     "project_models": _frame("directory", "未归档会话的已知模型",
@@ -127,7 +127,9 @@ def _directory(name, data, coverage):
             if name == "project_summary":
                 yield dict(project=key)
             continue
-        rows = [row for row in project["rows"] if not row.get("archived")]
+        rows = project["rows"]
+        if name != "project_summary" or not data.get("include_archived"):
+            rows = [row for row in rows if not row.get("archived")]
         if name == "project_models":
             models = Counter(m for row in rows if (m := _model(row, coverage)))
             for model, count in models.most_common():

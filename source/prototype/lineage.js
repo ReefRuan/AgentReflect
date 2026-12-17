@@ -86,7 +86,8 @@ export function installLineage(){
 function metricRule(name){
   if(["client_totals","history_totals","daily_totals","daily_activity","monthly_activity","monthly_totals","weekday_activity","weekday_totals"].includes(name))
     return "按北京时间的会话创建日分组。会话总数（sessions）包含没有 Token 记录的会话。有记录的会话（known）按整段会话累计 Token，跨日用量也归到创建日。日期未知的会话只计入总量。";
-  if(["creation_heatmap","created_activity","project_models","project_summary"].includes(name))
+  if(name==="project_summary")return "Codex 项目统计默认仅计未归档会话，archived=1 时包含已归档会话。跨目录委派计入子 Agent。";
+  if(["creation_heatmap","created_activity","project_models"].includes(name))
     return "来自未归档的 Codex 目录。创建时间只能定位会话开始，不能据此计算工作时长。";
   return ({
     project_usage:"按项目、Agent 和北京时间创建日汇总。未归档 Codex 按目录归属，DSH 按工作目录匹配。仅累计有 Token 记录的会话（known）上报的用量。",

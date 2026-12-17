@@ -172,6 +172,8 @@ def _scope_step(source, effective, requested, name=None):
             "按会话开始日 UTC+8 归组，缺失日期不分配到日/月/星期桶；无查询参数"
         )
         return {"op": "scope", "label": label}
+    if source == "directory" and name == "project_summary" and effective.get("archived") == "1":
+        return {"op":"scope","label":"范围（scope）：含已归档会话的 Codex 项目统计。仅读取目录索引。"}
     if source == "directory" and name == "project_usage":
         return {"op":"scope","label":"范围（scope）：未归档 Codex 目录与同工作目录 DSH 统计，按 UTC+8 会话创建日汇总已知累计 Token；非当日消耗。"}
     if source == "directory":
