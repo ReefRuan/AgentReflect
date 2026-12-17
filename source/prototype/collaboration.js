@@ -43,13 +43,17 @@ function activity(data,actions,rows,waiting){
   return events.sort((a,b)=>a.time-b.time);
 }
 
-export function collaboration(ui,content,data,rows,waiting,q,tools,optional){
+export function collaboration(ui,content,data,rows,waiting,q,tools,optional,loadEvidence){
   const {el,box,btn,note,link,url}=ui;
-  rows=rows.map(r=>r.name?r:{...r,name:client(r)+" · 未命名会话"});
   const symbol=r=>tierMark(el,modelTier(r),r.agent);
-  const {index,owners,groups}=organization(rows);
-  const codex=new Map(data.sessions.map(s=>[s.id,s]));
-  const events=activity(data,ui.actions,rows,waiting).filter(e=>index.has(e.id));
+  let index,owners,groups,codex,events;
+  function indexSnapshot(){
+    rows=rows.map(r=>r.name?r:{...r,name:client(r)+" · 未命名会话"});
+    ({index,owners,groups}=organization(rows));
+    codex=new Map(data.sessions.map(s=>[s.id,s]));
+    events=waiting?activity(data,ui.actions,rows,waiting).filter(e=>index.has(e.id)):[];
+  }
+  indexSnapshot();
   const board=box("atlas coBoard");
   // Cross-highlight the matching client/model pair without changing the scope.
   function matchModel(node,record){
@@ -121,7 +125,7 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional){
     dialog.onclose=()=>{
       controller.abort();ui.signal.removeEventListener("abort",dismiss);dialog.remove();
     };
-    board.append(dialog);dialog.showModal();
+    content.append(dialog);dialog.showModal();
     const ref="session."+data.project+"."+r.session;
     async function load(params){
       status.textContent="正在读取历史消息…";
@@ -180,6 +184,37 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional){
       box("coActions",button("关闭",()=>update({detail:null}),"aText"),evidence(r)));
   }
   const insert=tools.querySelector(".panelAdd");
+  let failed=false;
+  function pending(){
+    const status=box("pendingCaption coPending",failed?"复盘记录暂不可用":"正在读取工具与等待记录…");
+    status.setAttribute("role","status");
+    if(failed)status.append(button("重试",complete,"aText"));
+    return status;
+  }
+  function refreshStatus(){
+    for(const node of board.querySelectorAll(".coPending"))node.replaceWith(pending());
+  }
+  async function complete(){
+    if(ui.signal.aborted)return;
+    if(failed){failed=false;refreshStatus();}
+    let result;
+    try{
+      result=await loadEvidence();
+    }catch{
+      if(ui.signal.aborted)return;
+      failed=true;
+      refreshStatus();
+      return;
+    }
+    if(ui.signal.aborted)return;
+    // Keep the live graph, scroll and focus when its inputs are unchanged.
+    const fields=["agent","session","name","parent","model","kind","created","updated","archived"];
+    const stable=rows.length===result.rows.length&&rows.every((r,i)=>
+      fields.every(key=>(r[key]??null)===(result.rows[i][key]??null)));
+    ({data,rows,waiting}=result);
+    indexSnapshot();
+    draw(stable);
+  }
   function workPanel(){
     const open=page("查看全部工单",url("work"));
     const title=el("h2","",taskBoardName);
@@ -188,6 +223,7 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional){
     const card=el("section","coPanel co-work",head);
     card.setAttribute("aria-label",taskBoardName);
     card.id="task-board";
+    if(!waiting){card.append(pending());return card;}
     const tasks=data.handoff?.tasks;
     if(!tasks?.length){
       card.append(note(data.handoffError||(!tasks?"工单快照暂不可用。":"尚未登记工单。")));
@@ -221,7 +257,7 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional){
     return card;
   }
   let beforeZoom=0;
-  function draw(){
+  function draw(enrich=false){
     const agent=rows.some(r=>r.agent===q.get("client"))?q.get("client"):"";
     const inClient=r=>!agent||r.agent===agent;
     const all=groups.filter(g=>g.members.some(inClient));
@@ -250,6 +286,28 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional){
     const picked=current.find(r=>r.session===q.get("detail"))||selected?.root;
     ui.syncReview(picked&&codex.has(picked.session)?picked.session:null);
     const zoom=Object.hasOwn(titles,q.get("zoom"))?q.get("zoom"):null;
+    if(enrich){
+      const time=board.querySelector(".co-time .coBody");
+      if(time){
+        time.replaceChildren();
+        timeline(time,source,bounds,ids);
+      }
+      const rank=board.querySelector(".co-rank .coBody");
+      const metric=q.get("measure");
+      if(rank&&["calls","wait"].includes(metric)){
+        rank.replaceChildren();
+        ranking(rank,codexBranches(),metric,visible,timed,zoom,selected);
+      }
+      const work=board.querySelector(".co-work");
+      if(work)work.replaceWith(workPanel());
+      const info=board.querySelector(".co-structure .coEvidence .coSub");
+      if(info&&picked)info.textContent=inspect(picked).querySelector(".coSub").textContent;
+      return;
+    }
+    function codexBranches(){
+      return scope.filter(g=>inClient(g.root)&&g.root.agent==="codex")
+        .map(g=>({...g,members:g.members.filter(r=>r.agent==="codex")}));
+    }
     const grid=box("coGrid"+(zoom?" isZoom":""));
     const reset=button("重置",()=>update(Object.fromEntries(keys.filter(k=>k!=="zoom").map(k=>[k,null]))),"aText");
     const filters=box("coBar",select("客户端",[["","全部客户端"],...[...new Map(rows.map(r=>[r.agent,client(r)]))]],agent,v=>update({client:v,branch:null,event:null,detail:null,period:null})),
@@ -283,15 +341,13 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional){
     const metrics={delegates:"子 Agent",direct:"直接委派",outside:"跨目录",calls:"工具调用",wait:"等待秒数"};
     const metric=Object.hasOwn(metrics,q.get("measure"))?q.get("measure"):"delegates";
     const rank=panel("rank",select("分布指标",Object.entries(metrics),metric,v=>update({measure:v})));
-    if(rank){
-      const branches=scope.filter(g=>inClient(g.root)&&g.root.agent==="codex")
-        .map(g=>({...g,members:g.members.filter(r=>r.agent==="codex")}));
-      ranking(rank,branches,metric,visible,timed,zoom,selected);
-    }
+    if(rank&&!waiting&&["calls","wait"].includes(metric))rank.append(pending());
+    else if(rank)ranking(rank,codexBranches(),metric,visible,timed,zoom,selected);
     const mix=panel("mix",select("构成维度",[["model","模型"],["role","会话类型"]],q.get("mix")||"model",v=>update({mix:v})));
     if(mix)composition(mix,current,zoom);
     const time=panel("time",button("联动其他面板",()=>update({follow:follow?0:null,period:null}),"coToggle",follow));
-    if(time)timeline(time,source,bounds,ids);
+    if(time&&!waiting)time.append(pending());
+    else if(time)timeline(time,source,bounds,ids);
     const trend=panel("trend",select("趋势分组",[["roles","客户端与类型"],["models","创建会话的模型"]],q.get("trendBy")||"roles",v=>update({trendBy:v})),button("对比前期",()=>update({compare:q.has("compare")?null:1,period:null}),"coToggle",q.has("compare")));
     if(trend)evolution(trend,scoped,range);
     if(!zoom){
@@ -593,8 +649,9 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional){
     body.append(box("coFoot",text("北京时间 · 点击柱查看会话"+(compare?" · 前期 "+formatMoment(start-width).slice(0,11)+" 至 "+formatMoment(start-1).slice(0,11):"")+" · "+(scoped.length-known.length)+" 条缺少创建时间"),
       page("按日明细",url("distribution")+"&trend=1"),page("时段对比",url("distribution")+"&mode=diff")));
   }
-  if(optional)optional.onchange=draw;
+  if(optional)optional.onchange=()=>draw();
   draw();
+  if(loadEvidence)requestAnimationFrame(complete);
   if(location.hash==="#task-board"){
     requestAnimationFrame(()=>{
       const target=board.querySelector(".co-work .aText")||insert;

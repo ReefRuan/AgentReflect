@@ -288,7 +288,7 @@ export async function mountDrawing(target,ui,t,active,project){
   const stop=()=>{clearInterval(timer);timer=null;};
   signal.addEventListener("abort",stop,{once:true});
   target.replaceChildren(box("sbLine",box("sbActions",el("h2","",t.title),stats),controls),file,status,pane,history.host);
-  const works=list(data.works).filter(valid);
+  let works=list(data.works).filter(valid);
   const match=w=>(w.title+" "+w.kind).toLowerCase().includes((t.match||"").toLowerCase());
   function refresh(index=0){
     const options=works.filter(match);
@@ -306,21 +306,31 @@ export async function mountDrawing(target,ui,t,active,project){
     const files=Array.from(file.files);file.value="";if(!files.length)return;
     try{
       if(files.length>100||files.reduce((n,f)=>n+f.size,0)>33554432)throw Error("单次最多 100 个文件，合计 32 MiB。");
-      const added=[],svg=[],images=[];
+      const added=[],svg=[],images=[],failures=[];
       for(const f of files){
-        if(/\.svg$/i.test(f.name)){
-          const text=await f.text();if(!shapes(text))throw Error("无效 SVG。");
-          svg.push({name:f.name,svg:text});
-        }else if(/^image\/(png|jpeg)$/.test(f.type)){
-          const preview=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);});
-          images.push({name:f.name,preview});
-        }else added.push(...fromRecord(JSON.parse(await f.text()),f.name,ids));
+        try{
+          if(/\.svg$/i.test(f.name)){
+            const text=await f.text();if(!shapes(text))throw Error("无效 SVG。");
+            svg.push({name:f.name,svg:text});
+          }else if(/^image\/(png|jpeg)$/.test(f.type)){
+            const preview=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);});
+            images.push({name:f.name,preview});
+          }else{
+            const records=fromRecord(JSON.parse(await f.text()),f.name,ids).filter(valid);
+            if(!records.length)throw Error("没有有效作品。");
+            for(const record of records)added.push(record);
+          }
+        }catch(e){failures.push(e instanceof SyntaxError?"文件不是有效的 JSON。":e.message||"读取失败。");}
       }
+      if(signal.aborted)return;
+      if(failures.length===files.length)throw Error(failures.length===1?failures[0]:"所选文件均无法读取或匹配。");
       if(svg.length)added.push({title:svg[0].name,kind:"SVG",stages:svg});
       if(images.length)added.push({title:images[0].name,kind:"阶段图",stages:images});
       const items=added.filter(valid).filter(match);
       if(!items.length)throw Error("没有匹配此模板的有效作品。");
-      works.unshift(...items);refresh();status.textContent="手动载入 · 按文件选择顺序展示，仅当前页面有效，时间和来源未经验证。";
+      works=items.concat(works);refresh();
+      status.textContent="手动载入 · 仅当前页面有效，时间和来源未经验证。"+
+        (failures.length?"已跳过 "+failures.length+" 个文件。":"");
     }catch(e){status.textContent=e instanceof SyntaxError?"文件不是有效的 JSON。":e.message||"读取失败。";}
   };
   if(data.packetError)status.textContent="本地作品包无效或过大。";

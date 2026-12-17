@@ -1,4 +1,4 @@
-import {managePrompt} from "./agent-prompts.js";
+import {connectControls,managePrompt} from "./agent-prompts.js";
 import {hasInventory} from "./management.js";
 import {glyph} from "./agent-cards.js";
 import {agentNames} from "./client-names.js";
@@ -48,6 +48,9 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
   feedback.setAttribute("role","status");
   const content=box("srBody");
   host.append(feedback,content);
+  const connect=backupPage?null:connectControls({h,box,button},{
+    rowClass:"srFlex srNote",actionsClass:"srActions",buttonClass:"srButton",textClass:"srPromptText"
+  });
   const action=(name,run,cls="")=>button(name,run,"srButton "+cls);
   const mark=id=>h("span","srMark "+id,glyph(id));
   const tag=(value,cls="")=>h("span","srTag "+cls,value);
@@ -212,7 +215,7 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
         return;
       }
       if(state.managed===false){
-        content.replaceChildren(box("srFlex",h("h2","","数据源"),fileLink()),box("srBlank",
+        content.replaceChildren(box("srFlex",h("h2","","数据源"),fileLink()),connect,box("srBlank",
           h("h3","","当前实例未开启来源管理"),note("已有来源仍按启动设置读取。请用 ark 在独立实例中管理数据源，旧配置和历史记录会保留。"),
           h("code","","ark --profile 实例名 start 应用目录 --manage")));
       }else render();
@@ -439,7 +442,7 @@ export function sourceRegistry(host,{h,box,button,signal,link,board,catalogState
     table.append(body);
     const empty=box("srBlank",box("srMarks",Object.keys(agentNames).map(mark)),
       h("h3","","连接本机的 Agent"),note(state.collection?"自动注册默认目录中找到的客户端，立即应用配置并采集。":"注册默认目录中找到的客户端，重启此实例后采集。"),rows.length?null:quick);
-    content.replaceChildren(head,...(notice?[notice]:[]),rows.length?table:empty,
+    content.replaceChildren(head,connect,...(notice?[notice]:[]),rows.length?table:empty,
       note("原始文件清单包含已索引的文件和归档记录，支持 Codex、DSH 和 Cursor。停用后保留原始记录。"));
     if(!raw.isConnected)host.append(raw,promptPanel);
     syncRaw();readRaw();

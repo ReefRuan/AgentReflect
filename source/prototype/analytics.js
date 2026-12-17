@@ -33,8 +33,13 @@ const sourcesNote={
   kimi:"合并 Kimi 桌面端与 CLI 的本机会话，迁移记录去重，子 Agent 用量归入所属会话。磁盘统计状态文件和实际读取的日志。",
   cursor:"Cursor 统计 IDE、CLI 和已确认有数据的 ACP 库。仅有元数据的目录单列，不计为会话。磁盘计对话相关数据库记录与 CLI 文件，排除共享库其他数据。全零计数和上下文容量均不计为用量。"
 };
+export function readHistory(signal){
+  const include="client_totals,daily_activity,client_periods,storage_usage,monthly_activity,daily_totals,history_totals";
+  return queryDataset("analytics",{include},signal);
+}
+
 export function historyPanel({h,box,label,link,button,board},agent,signal,{toolbar,project,usageBoard,directory=null,directoryRead,directoryRows,sessionURL,hasDay,calendarState={},comparison,onComparison,onReady,onEmpty,
-  filters,applyScope,snapshotData}={}){
+  filters,applyScope,snapshotData,initialRead}={}){
   const boardKey="pd.history.panels.v1";
   const {range:interval}=filters;
   const root=h("section","history",label("正在读取本机历史…"));
@@ -49,10 +54,9 @@ export function historyPanel({h,box,label,link,button,board},agent,signal,{toolb
     clearTimeout(retryTimer);
     try{
       toolbar?.querySelectorAll("[data-history-control]").forEach(node=>node.remove());
-      const tables=["client_totals","daily_activity","client_periods","storage_usage","monthly_activity",
-        "daily_totals","history_totals"];
-      const include=tables.join(",");
-      const {data,status,frames,meta}=snapshotData||await queryDataset("analytics",{include},signal);
+      const first=initialRead;
+      initialRead=null;
+      const {data,status,frames,meta}=snapshotData||await (first||readHistory(signal));
       if(signal.aborted)return;
       if(status===202&&attempts++<60){
         if(attempts===1)root.replaceChildren(label("正在整理本机会话，首次加载可能需要一点时间…"),deck());

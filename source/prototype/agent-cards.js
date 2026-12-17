@@ -1,3 +1,4 @@
+import {outputSpeed} from "./usage-format.js";
 import {historyClients} from "./client-names.js";
 import {sessionActivity,dshActivity} from "./client-activity.js";
 import {agentTrigger} from "./overview-filter.js";
@@ -198,7 +199,16 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
     const profile=box("cardProfile",scope,trend(s,t));
     const peak=count("单日最多新建",t.peakDay?fmt(t.peak)+" 条":"—",t.peakDay||(s.sessions?"日期未知":"暂无会话"));
     peak.title="按北京时间统计有创建日期的会话，并列时显示最近一天。";
-    const metrics=box("cardMeasures",amount,peak,
+    const speed=outputSpeed(s.outputRate);
+    const primary=speed?.parts[0];
+    const throughput=Object.hasOwn(s,"outputRate")?count(primary?.label==="正文"?"24h 输出速度":"24h 整轮速度",
+      primary?(primary.label==="正文"&&!primary.number.startsWith("<")?"≈":"")+primary.number+" tok/s":"—",primary?(s.outputRate.messages?"近 24h · "+fmt(s.outputRate.messages)+" 条":fmt(s.outputRate.turns)+" 轮 · 含等待"):"暂无有效样本"):null;
+    if(throughput){
+      throughput.title=speed?.detail||"近 24 小时没有可配对的输出计数与耗时。";
+      throughput.setAttribute("aria-label",throughput.title);
+      if(t.peakDay)scope.title="单日最多新建 "+fmt(t.peak)+" 条 · "+t.peakDay+"。"+peak.title;
+    }
+    const metrics=box("cardMeasures",amount,throughput||peak,
       count("数据占用",size(s.bytes),s.bytes==null?"未读取":"占全部 "+ratio(s.bytes,bytes)));
     const timing=box("cardTiming",label("首次新建 "+(t.first||"—")),
       label("最近新建 "+(t.latest||"—")),label("日期未知 "+fmt(t.unknown)+" 条"));
@@ -233,6 +243,8 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
       const wasOpen=expanded.has(key);
       card.classList.toggle("isExpanded",active);
       pane.hidden=!active;
+      const speedDetail=card.querySelector(".speedDetail");
+      if(speedDetail)speedDetail.hidden=!active;
       toggle.textContent=active?"收起卡片":text;
       toggle.setAttribute("aria-expanded",String(active));
       if(active===wasOpen)continue;
@@ -318,6 +330,14 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
     const detail=panels.get(id);
     if(detail){
       detail.pane.hidden=true;
+      const speed=outputSpeed(s?.outputRate);
+      if(speed?.parts.length===2){
+        const more=box("speedDetail",box("line",label("近 24h 整轮速度 · "+fmt(s.outputRate.turns)+" 轮 · 含等待"),
+          h("strong","",speed.parts[1].number+" tok/s")));
+        more.hidden=true;
+        more.title=speed.detail;
+        card.querySelector(".cardMeasures").after(more);
+      }
       card.append(box("cardFace",...card.children),detail.pane);
     }
     return card;

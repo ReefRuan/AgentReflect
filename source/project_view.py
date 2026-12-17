@@ -7,6 +7,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import threading
 import wait_intervals
 from local_storage import client_path
 
@@ -132,6 +133,10 @@ def _words(text):
 
 
 def _skill_reads(text):
+    # The shell tokenizer only removes characters. Even escaped SKILL.md
+    # must contain each of these literal letters before tokenization.
+    if not all(ch in text for ch in "SKIL.md"):
+        return
     for segment in _segments(text):
         command = COMMAND.match(segment)
         if not command:
@@ -183,6 +188,19 @@ def empty_context():
     return dict(turns=0, completed=0, events=[], truncated=False)
 
 
+# The cache alone allows duplicate concurrent misses when preview and review
+# open the same large rollout. Serialize just those reads with bounded locks.
+_OBSERVE_LOCKS = tuple(threading.Lock() for _ in range(128))
+_RECORD_KIND = re.compile(
+    rb'^\s*\{\s*(?:"timestamp"\s*:\s*"[^"\\]*"\s*,\s*)?'
+    rb'(?:"ordinal"\s*:\s*\d+\s*,\s*)?"type"\s*:\s*"([a-z_]+)"\s*,'
+    rb'(?:\s*"payload"\s*:\s*\{\s*"type"\s*:\s*"([a-z_]+)")?'
+)
+_REVIEW_EVENTS = {b"item_completed", b"item_started", b"task_started", b"task_complete",
+                  b"collab_waiting_begin", b"collab_waiting_end"}
+_FUNCTION_EVENTS = {b"function_call", b"function_call_output"}
+
+
 @lru_cache(maxsize=512)
 def observe(path, size, mtime):
     skills, tools, failures = {}, Counter(), Counter()
@@ -194,6 +212,17 @@ def observe(path, size, mtime):
     from catalog import transcript_stream
     with transcript_stream(path) as stream:
         for line, raw in enumerate(stream, 1):
+            # Avoid searching large message bodies and compaction copies for
+            # tool names. Unrecognized layouts follow the original parser.
+            if len(raw) > 4096:
+                match = _RECORD_KIND.match(raw, 0, 256)
+                if match:
+                    kind, subtype = match.groups()
+                    if kind not in (b"event_msg", b"response_item"):
+                        continue
+                    relevant = _REVIEW_EVENTS if kind == b"event_msg" else _FUNCTION_EVENTS
+                    if subtype and subtype not in relevant:
+                        continue
             if not (b'"item_completed"' in raw or b'"item_started"' in raw
                     or b'"task_started"' in raw or b'"task_complete"' in raw
                     or b'"collab_waiting_begin"' in raw or b'"collab_waiting_end"' in raw
@@ -327,8 +356,9 @@ def evidence(home, thread):
     path = _evidence_path(home, thread)
     if path is not None:
         try:
-            stat = path.stat()
-            return observe(path, stat.st_size, stat.st_mtime_ns)
+            with _OBSERVE_LOCKS[hash(path) % len(_OBSERVE_LOCKS)]:
+                stat = path.stat()
+                return observe(path, stat.st_size, stat.st_mtime_ns)
         except (OSError, RuntimeError, TypeError):
             pass
     return dict(status="unavailable", skills=[], tools=[], context=empty_context(),

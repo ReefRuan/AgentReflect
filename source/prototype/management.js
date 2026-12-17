@@ -31,11 +31,10 @@ export async function management(host,ui,tab,q){
       return;
     }
     const summary=!files&&!q.has("dataset");
-    const [{data},catalog,history]=await Promise.all([
+    const historyRead=summary?queryDataset("analytics",{include:"client_totals"},ui.signal).catch(()=>null):null;
+    const [{data},catalog]=await Promise.all([
       queryDataset("inventory",client?{agent:client}:{},ui.signal),
-      files?null:listDatasets(ui.signal),
-      // Inventory only covers clients with a file index. History includes all clients.
-      summary?queryDataset("analytics",{include:"client_totals"},ui.signal).catch(()=>null):null
+      files?null:listDatasets(ui.signal)
     ]);
     if(ui.signal.aborted||host.generation!==generation)return;
     const index=new Map(catalog?.datasets.map(d=>[d.name,d]));
@@ -66,22 +65,31 @@ export async function management(host,ui,tab,q){
         "看板的查询范围已失效。目录保留数据集名称，打开后请重新选择范围。":
         "打开数据集时会重新查询。页面内筛选和派生转换保留在原看板。"));
     }else if(!files){
-      const totals=history?.status===200?history.frames.client_totals?.rows:null;
-      const refreshed=totals?history.data.updated:data.historyUpdatedAt;
       title.classList.add("dmStorageTitle");
-      if(refreshed)title.append(label("最近刷新 "+date(refreshed)+" · 北京时间"));
-      const amounts=new Map((totals??data.sources).map(s=>[s.agent,s]));
+      const updated=label("");
+      title.append(updated);
       const strip=h("dl","dmStorage");
       strip.setAttribute("aria-label","各客户端已知数据量");
-      for(const [id,name] of Object.entries(agentNames)){
-        const source=amounts.get(id);
-        const bytes=source?.bytes;
-        const known=Number.isFinite(bytes)&&["ready","partial","正常","部分"].includes(source.state);
-        const value=!known?"—":bytes>=1073741824?(bytes/1073741824).toFixed(2)+" GiB":size(bytes);
-        const amount=h("dd","",value);
-        if(known&&["partial","部分"].includes(source.state))amount.title="仅统计已读取的部分";
-        strip.append(box("",h("dt","",name),amount));
+      function storage(history){
+        const totals=history?.status===200?history.frames.client_totals?.rows:null;
+        const refreshed=totals?history.data.updated:data.historyUpdatedAt;
+        updated.textContent=refreshed?"最近刷新 "+date(refreshed)+" · 北京时间":"";
+        const amounts=new Map((totals??data.sources).map(s=>[s.agent,s]));
+        strip.replaceChildren();
+        for(const [id,name] of Object.entries(agentNames)){
+          const source=amounts.get(id);
+          const bytes=source?.bytes;
+          const known=Number.isFinite(bytes)&&["ready","partial","正常","部分"].includes(source.state);
+          const value=!known?"—":bytes>=1073741824?(bytes/1073741824).toFixed(2)+" GiB":size(bytes);
+          const amount=h("dd","",value);
+          if(known&&["partial","部分"].includes(source.state))amount.title="仅统计已读取的部分";
+          strip.append(box("",h("dt","",name),amount));
+        }
       }
+      storage(null);
+      historyRead?.then(history=>{
+        if(!ui.signal.aborted&&host.generation===generation&&history?.status===200)storage(history);
+      });
       host.append(strip);
     }else host.append(box("dmNote","每个来源每页最多 "+data.fileLimit+" 份。搜索覆盖全部索引。共享数据库显示整个文件的大小。已归档的文件仍需单独校验备份。"));
     host.append(tools,results);

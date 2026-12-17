@@ -19,6 +19,7 @@ import project_view
 import session_messages
 import session_usage
 from workstations import dsh_index
+import token_speed
 from catalog import SourceUnavailable
 from codex_index import PYTHON_INDEX, IndexUnavailable, RequestIndex
 from frame_transform import transform
@@ -169,6 +170,21 @@ def read_source(request, name, p):
         if hasattr(server, "codex_index"):
             kw["reader"] = request.index
         data=project_view.query(server.codex_home, **kw)
+        history = getattr(server, "history", None)
+        if history and data.get("project") and hasattr(history, "output_rates"):
+            with history.lock:
+                rates = history.output_rates
+            session = p.get("session")
+            ids = {row["id"] for row in data["sessions"] if not session or row["id"] == session}
+            data["outputRates"] = {"codex": token_speed.aggregate(rates["codex"].get(k) for k in ids)}
+            if not session and rates["dsh"]:
+                external = data.get("dshIndex")
+                if external is None:
+                    projects = request.index.directory(server.codex_home, kw.get("archived", False))[0]
+                    root = next((r["path"] for r in projects if project_view.key(r["id"]) == data["project"]), None)
+                    external = dsh_index(getattr(server, "catalog", None), root)
+                data["outputRates"]["dsh"] = token_speed.aggregate(
+                    rates["dsh"].get(row["session"]) for row in external["rows"])
         if usage:
             session_usage.attach(server.codex_home,request.index,data["sessions"],
                                  kw.get("archived",False),measure)

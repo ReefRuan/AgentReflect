@@ -16,6 +16,7 @@ from local_clients import kimi_summary, workbuddy_summary, client_files
 from history_vault import discover, reader
 from catalog import SourceUnavailable, nested_files, records
 from sources import time_value, usage_observation, unsigned
+import token_speed
 
 ZONE = timezone(timedelta(hours=8))
 
@@ -359,7 +360,13 @@ class History:
                        kimi_summary(*self.kimi, Totals)):
             if source["state"] != "missing":
                 sources.append(source)
+        now = int(time()*1000)
+        speeds = token_speed.collect(entries, now)
+        for source in sources:
+            if source["id"] in speeds:
+                source["outputRate"] = token_speed.aggregate(speeds[source["id"]].values())
         with self.lock:
+            self.output_rates = speeds
             self.project_usage = state, cached
             self.index_engine = engine
             self.index_failed = False

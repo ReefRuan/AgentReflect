@@ -4,3 +4,22 @@ export function size(n){
   const k=Math.min(4,Math.floor(Math.log2(Math.max(1,n))/10));
   return (n/1024**k).toFixed(k?2:0)+" "+["B","KiB","MiB","GiB","TiB"][k];
 }
+
+// Independent, duration-weighted samples. Text and turn windows need not match.
+export function outputSpeed(rate){
+  const parts=[];
+  function add(label,count,unit,tokens,ms,note){
+    if(!count||!(ms>0)||!(tokens>0))return;
+    const tps=1000*tokens/ms;
+    const number=tps<.05?"<0.1":tps.toFixed(1);
+    const detail=label+" "+number+" tok/s · "+count.toLocaleString()+unit+" · "+
+      tokens.toLocaleString()+" Token ÷ "+(ms/1000).toFixed(3)+" 秒。"+note;
+    parts.push({label,number,detail});
+  }
+  add("正文",rate?.messages," 条消息",rate?.textOutput,rate?.textMs,
+    "正文速度为估算值。仅计持续至少 1 秒的助手正文，排除消息间隔。消息内停顿仍计时。");
+  add("整轮",rate?.turns," 轮",rate?.output,rate?.elapsedMs,
+    "包含工具执行和等待，仅计有完整用量和计时的轮次。");
+  if(!parts.length)return null;
+  return {parts,detail:"近 24 小时，按耗时加权。\n"+parts.map(p=>p.detail).join("\n")+(rate.tailOnly?"\n部分大文件仅读取末尾 256 MiB，可能未覆盖全天。":"")};
+}

@@ -129,10 +129,14 @@ export function sessionBrowser(ui,data,top,kids,q){
   const {rail,rows,preferred,usageById}=sessionRail(ui,data,top,kids,{onSelect:select,open:()=>preview.querySelector(".openSession").click()});
   const screen=box("sessionBrowser",rail,preview);
   const selections=new Map();
-  let current,request;
-  ui.signal?.addEventListener("abort",()=>request?.abort());
+  let current,request,previewTimer;
+  ui.signal?.addEventListener("abort",()=>{
+    clearTimeout(previewTimer);
+    request?.abort();
+  });
   function select(s,initial=false){
     if(current===s)return;
+    clearTimeout(previewTimer);
     current=s;
     usageById.get(s.id).fillMissing();
     rows.forEach((row,i)=>row.setAttribute("aria-pressed",String(s===top[i])));
@@ -159,7 +163,12 @@ export function sessionBrowser(ui,data,top,kids,q){
       }
       preview.append(box("previewTask",note("最近工单"),summary));
     }
-    load(s,detail);
+    // A default selection is speculative. Let the user switch boards before
+    // opening a large transcript. Explicit selections still load immediately.
+    if(initial&&!focus&&s.log_bytes>=16*1024*1024){
+      detail.replaceChildren(note("正在准备对话预览…"));
+      previewTimer=setTimeout(()=>load(s,detail),350);
+    }else load(s,detail);
   }
   async function load(s,detail){
     request?.abort();

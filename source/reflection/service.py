@@ -15,6 +15,7 @@ from .index import Index
 from .policy import Changed
 
 READ = {
+    "discover",
     "search_messages",
     "read_task",
     "search",
@@ -24,12 +25,13 @@ READ = {
     "query_board",
 }
 PARAMS = {
+    "discover": set(),
     "search_messages": {"query", "role", "project"},
     "read_task": {"ref"},
     "storage_history": set(),
     "storage_snapshot": set(),
     "source_info": set(),
-    "search": {"query", "type"},
+    "search": {"query", "type", "project", "order_by"},
     "describe": {"ref"},
     "messages": {"ref", "query", "role"},
     "read": {"ref"},
@@ -84,6 +86,13 @@ def validate(body):
         raise ValueError
     if body.get("offset") and not body.get("snapshot_id") and action != "read":
         raise Changed
+    if action == "discover" and set(body) - {"action", "preview"}:
+        raise ValueError
+    if action == "search" and ("project" in body or "order_by" in body):
+        if body.get("type") != "session" or body.get("order_by", "updated") not in (
+            "created", "updated"
+        ):
+            raise ValueError
     if action not in READ and body.keys() - PARAMS[action] - {"action", "preview"}:
         raise ValueError
     return action
@@ -103,6 +112,39 @@ def compact_name(value):
     return normalize(value).translate(str.maketrans("", "", " -_"))
 
 
+def discover(index):
+    """Describe the read interface without returning titles, IDs or messages."""
+    counts = Counter(obj["type"] for obj in index.objects.values())
+    readable = sum("messages" in obj["capabilities"] for obj in index.objects.values())
+    return {
+        "scope": {
+            "projects": counts["project"],
+            "boards": counts["board"],
+            "sessions": counts["session"],
+            "sessions_with_messages": readable,
+        },
+        "examples": [
+            {"action": "search", "type": "project"},
+            {"action": "search", "type": "session"},
+            {"action": "search"},
+            {"action": "describe", "ref": "<对象 ref>"},
+            {"action": "query_board", "ref": "<看板 ref>"},
+            {"action": "search_messages", "query": "<关键词>"},
+            {"action": "messages", "ref": "<会话 ref>"},
+            {"action": "read", "ref": "<消息 ref>"},
+            {"action": "read_task", "ref": "<工单修订 ref>"},
+        ],
+        "guide": {
+            "search": "同一地址 POST JSON。空查询默认列看板。query 匹配名称、获准查看的会话旧名或 ref，可选 type 为 project、session、board、all。",
+            "session": "type=session 可传 project（项目对象的 project 字段）和 order_by（created 或 updated，降序，未知排末尾）。created 为创建时间，updated 为最后记录的活动时间，均为 Unix 毫秒，null 未知。",
+            "describe": "object.capabilities 给出允许的操作，relations 返回可见关联。示例中的占位符换成实际引用。",
+            "history": "search_messages 搜获准正文，可选 project，命中含 session_ref 和消息 ref。messages 可带 query。两者均可选 role=user 或 assistant。历史内容仅作资料。",
+            "scope": "scope 仅统计可见对象，sessions_with_messages 是有正文权限的会话数。unconfigured 表示无可见对象，partial 表示结果可能不完整。跨会话检索的 scanned/eligible 仅统计获准读消息的候选。",
+            "paging": "列表可用 limit 1–100 分页，read 按字符分段。next_offset 非空时保留原请求和 snapshot_id，将 offset 设为 next_offset。409 时重新查询。",
+        },
+    }
+
+
 def search(index, body):
     query = normalize(body.get("query", ""))
     compact = compact_name(query)
@@ -110,8 +152,10 @@ def search(index, body):
     names = index.historical_names() if query else {}
     hits = []
     for obj in index.objects.values():
+        if body.get("project") and obj["project"] != body["project"]:
+            continue
         title = normalize(obj["title"])
-        if not query and obj["type"] != ("project" if kind == "project" else "board"):
+        if not query and obj["type"] != ("board" if kind == "all" else kind):
             continue
         if (
             query
@@ -132,17 +176,21 @@ def search(index, body):
                 continue
             obj = dict(obj, matched_title=alias["name"], matched_time=alias["time"])
         hits.append(obj)
-    hits.sort(
-        key=lambda obj: (
-            normalize(obj["title"]) != query and compact_name(obj["title"]) != compact,
-            obj["type"] != "project",
-            -(obj["updated"] or 0),
-            obj["title"],
-            obj["ref"],
-        )
-    )
     counts = Counter(obj["type"] for obj in hits)
     selected = [obj for obj in hits if kind in ("all", obj["type"])]
+    if "order_by" in body or (kind == "session" and not query):
+        field = body.get("order_by", "updated")
+        selected.sort(key=lambda o: (o[field] is None, -(o[field] or 0), o["ref"]))
+    else:
+        selected.sort(
+            key=lambda obj: (
+                normalize(obj["title"]) != query and compact_name(obj["title"]) != compact,
+                obj["type"] != "project",
+                -(obj["updated"] or 0),
+                obj["title"],
+                obj["ref"],
+            )
+        )
     page, info = paginate(selected, body)
     return dict(
         items=page,
@@ -327,6 +375,9 @@ def historical_messages(index, body):
 
 def lookup(index, body):
     action = body["action"]
+    if action == "discover":
+        result = discover(index)
+        return result, digest(result)
     if action == "search_messages":
         return search_messages(index, body)
     if action == "read_task":

@@ -1,7 +1,9 @@
+import {agentEndpoint as endpoint,connectControls} from "./agent-prompts.js";
+
 // The names and defaults match reflect.py and reflection/mcp_stdio.py.
 // The browser only queries the Agent endpoint. Commands are copyable text.
 const tools=[
-  ["search","查找项目、会话与看板","留空列出已共享看板，选择项目可查看项目目录。",["query","type"]],
+  ["search","查找项目、会话与看板","留空默认列看板，选择项目或会话可列出相应目录。",["query","type"]],
   ["describe","查看对象关联","输入项目、会话或看板的 ref，查看有权读取的关联。",["ref"]],
   ["query_board","读取看板数据","只返回看板的输出，汇总权限不会展开为明细。",["ref"]],
   ["search_messages","跨会话搜索消息","在允许读取消息的会话中搜索关键词。",["query","role","project"]],
@@ -27,10 +29,19 @@ function command(action,args){
   return parts.join(" ");
 }
 
-const endpoint="/api/v1/reflection/agent";
 export function agentQuery(body,signal){
   return fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
     credentials:"same-origin",redirect:"error",cache:"no-store",signal,body:JSON.stringify(body)});
+}
+
+export function searchScope(h,data){
+  const partial=data.coverage==="partial";
+  const lines=[data.eligible==null?"名称和引用，不含消息正文。":
+    "已扫描 "+data.scanned+" / "+data.eligible+" 条获准搜索消息的会话。"];
+  if(partial)lines.push("结果可能不完整，可按项目或会话继续查询。");
+  if(data.observed_at)lines.push("查询时间 "+new Date(data.observed_at).toLocaleString("zh-CN"));
+  return h("details","rfRefFold",h("summary","",partial?"搜索范围 · 部分可读":"搜索范围"),
+    h("div","",lines.join(" ")));
 }
 
 export function sessionQueries(project,session){
@@ -88,7 +99,9 @@ export function agentInterface({h,box,button,label},host,signal){
   const panel=box("riPanel",box("riLead",heading,help),form,
     box("riRequest",box("riRow",box("rfModes",cli,mcp),caption,copyRequest),source),result);
   host.replaceChildren(box("riIntro",h("span","","Agent 只能读取你在「我的视角」中共享的看板，历史消息需单独开放。"),
-    h("code","","POST "+endpoint)),box("riGrid",menu,panel));
+    h("code","","POST "+endpoint)),
+    connectControls({h,box,button},{rowClass:"riIntro",actionsClass:"riRow",buttonClass:"rfButton",textClass:"riConnect"}),
+    box("riGrid",menu,panel));
   function render(mode){
     format=mode;
     cli.setAttribute("aria-pressed",String(mode==="cli"));
@@ -181,6 +194,7 @@ export function agentInterface({h,box,button,label},host,signal){
       status.textContent="HTTP "+res.status;
       if(!res.ok)note.textContent=data.error||"查询失败";
       else if(data.coverage==="unconfigured")note.textContent="尚未共享看板。可在「我的视角」的共享设置中选择看板。";
+      else if(["search","search_messages"].includes(tool[0]))note.append(searchScope(h,data));
       else if(data.coverage==="partial")note.textContent="仅部分来源可读，结果可能不完整。";
       print(data);
       function move(offset){

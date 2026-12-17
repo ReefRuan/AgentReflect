@@ -1,3 +1,4 @@
+import {outputSpeed} from "./usage-format.js";
 import {bindDatasets} from "./board-datasets.js";
 import {dataButton,inputs} from "./board-data.js";
 import {dataset,transform} from "./analysis.js";
@@ -102,14 +103,31 @@ export async function projectHome(ui) {
   // Only the full project screen needs the directory projection. Session previews
   // and pair comparisons request evidence without duplicating the whole tree.
   api.set("include",[api.get("include"),"session_directory"].filter(Boolean).join(","));
-  const progress=box("projectPending",box("pendingCaption",id?"正在读取会话…":"正在读取项目…"),
+  // Read the directory without asking for workstations' implicit full review.
+  // A saved time window requires the complete event set before filtering.
+  const progressive=combined&&!q.has("lo")&&!q.has("hi")&&!q.has("event");
+  const first=progressive?new URLSearchParams(api):api;
+  if(progressive){
+    first.delete("review");first.delete("handoff");
+    first.set("workstations","1");
+    first.set("include","session_directory");
+  }
+  const caption=id?"正在读取会话…":combined?"正在整理协作关系…":overview?"正在汇总项目能力…":"正在读取项目…";
+  const progress=box("projectPending",box("pendingCaption",caption),
     box("pendingScale"),box("pendingLayout",box("pendingIndex"),box("pendingBody")));
   progress.setAttribute("role","status");
   progress.lastChild.setAttribute("aria-hidden","true");
   host.replaceChildren(progress);
+  const slow=setTimeout(()=>{
+    if(ui.signal.aborted||!progress.isConnected)return;
+    const home=new URLSearchParams({view:"team",panel:"sessions"});
+    if(api.has("project"))home.set("project",api.get("project"));
+    if(api.has("archived"))home.set("archived","1");
+    progress.firstChild.append(id||panel!=="sessions"?link("返回对话列表","?"+home,"textLink"):link("项目目录","?view=projects","textLink"));
+  },450);
   let data,frames,meta;
   try {
-    ({data,frames,meta}=await queryProject(api,ui.signal));
+    ({data,frames,meta}=await queryProject(first,ui.signal));
     if(ui.signal.aborted)return;
   } catch(err) {
     if(ui.signal.aborted)return;
@@ -120,7 +138,11 @@ export async function projectHome(ui) {
       !work?link("查看本仓库的任务与交互",base+"&panel=work"):null));
     if(work) onWork();
     return;
-  }
+  }finally{clearTimeout(slow);}
+  const earlyRows=progressive?[
+    ...frames.session_directory.rows.map(row=>({...row,agent:"codex",kind:row.parent?"delegated":"session"})),
+    ...(data.dshIndex?.rows||[])
+  ]:null;
   const project=data.projects.find(p=>p.id===data.project);
   const extras=id?enabledBoards(data.project):[];
   const custom=extras.find(t=>"board-"+t.id===section);
@@ -184,9 +206,20 @@ export async function projectHome(ui) {
     navigate("?"+next);
   };
   const scope=el("label","archiveScope",archive,"显示已归档对话",includeArchived?el("span","",archivedCount+" 条"):null);
+  function rateLine(){
+    const samples=[];
+    for(const [key,name] of [["codex","Codex"],["dsh","DSH"]]){
+      const speed=outputSpeed(data.outputRates?.[key]);
+      if(!speed&&(!active||key!=="codex"||!data.outputRates))continue;
+      const item=el("span","",active?"":name+" ",...(speed?speed.parts.map(part=>el("span","",(part.label==="正文"?"输出估算":part.label)+" ",el("b","",part.number)," tok/s")):["—"]));
+      item.title=(active?"仅当前会话。":key==="dsh"?"按项目目录匹配。":"按项目可见会话统计。")+(speed?.detail||"近 24 小时暂无有效样本。");
+      samples.push(item);
+    }
+    return samples.length?box("outputRate",el("span","","近 24h 输出速度"),samples):null;
+  }
   const mast=box("pMast",box("pIdentity",
     box("pPicker",el("i","folder"),choose,el("i","caret"))),
-    project?scope:null,box("pTotal",el("strong","",String(combined?frames.workstations.rows.length:top.length)),el("span","",combined?"项目会话记录":"Codex 主对话")));
+    project?rateLine():null,project?scope:null,box("pTotal",el("strong","",String(combined?(earlyRows||frames.workstations.rows).length:top.length)),el("span","",combined?"项目会话记录":"Codex 主对话")));
 
   const boards=[["sessions","对话列表"],["collaboration","协作分析"],["skills","能力复盘"]];
   const optional=combined&&project&&data.local?taskBoardPreference(project):null;
@@ -276,6 +309,8 @@ export async function projectHome(ui) {
           if(metric==="wait")names.push("wait_intervals");
           if(metric==="outside")names.push("session_directory");
         }
+        if(!frames.workstations)return {title:heading,tables:names.map(name=>({name,params:scope})),
+          hint:"当前先显示会话目录与 DSH 索引，以下是完整看板使用的数据集。"};
         return {title:heading,tables:tables(names)};
       }
       if(target.closest(".cvBoard")){
@@ -501,6 +536,8 @@ export async function projectHome(ui) {
     const scopeLabel=section==="agents"||section==="skills"&&inclusive?"含委派":"仅本对话";
     const sessionMeta=box("sessionMeta",el("span","",section==="brief"?"Codex · "+(active.parent?"子 Agent":"主对话"):"Codex · "+scopeLabel),
       section==="brief"&&active.created?el("span","","开始于 "+date(active.created)):latest?el("span","",["最近工具",latest.name,latest.failed?"明确失败":"",latest.time?date(latest.time):"L"+latest.line].filter(Boolean).join(" · ")):null);
+    const rate=rateLine();
+    if(rate)sessionMeta.append(rate);
     content.append(sessionHeading(active),sessionMeta);
     if(active.parent&&byId.has(active.parent)){
       const parent=byId.get(active.parent);
@@ -550,8 +587,19 @@ export async function projectHome(ui) {
     if(top.length>1||active.parent)sessionMeta.append(box("pSwitch",switcher));
   } else if(combined){
     host.classList.add("hasAtlas","hasCollab");
-    const waiting=transform(dataset("wait_intervals",frames.wait_intervals,meta),{name:"project_waits",method:"waits"});
-    collaboration({...ui,link,url,syncReview},content,data,frames.workstations.rows,waiting,q,boardTools,optional);
+    const waits=(tables,source)=>transform(dataset("wait_intervals",tables.wait_intervals,source),{name:"project_waits",method:"waits"});
+    async function loadEvidence(){
+      const params=new URLSearchParams(api);
+      params.set("project",project.id);
+      const next=await queryProject(params,ui.signal);
+      ui.signal.throwIfAborted();
+      const waiting=waits(next.frames,next.meta);
+      ({frames,meta,data}=next);
+      mast.querySelector(".pTotal strong").textContent=String(frames.workstations.rows.length);
+      return {data,rows:frames.workstations.rows,waiting};
+    }
+    collaboration({...ui,link,url,syncReview},content,data,earlyRows||frames.workstations.rows,
+      progressive?null:waits(frames,meta),q,boardTools,optional,progressive?loadEvidence:null);
   } else if(embedded){
     host.classList.add("hasAtlas");
     atlas({...ui,link,url,views:boardViews()},content,data,q,false);

@@ -7,7 +7,7 @@ import {mountDatasets} from "./datasets.js";
 import {management} from "./management.js";
 import {navigate,styleView,slideMarker,animateNavigation,crumbs,originFor,rememberOrigin,returnLink} from "./navigation.js";
 import {protection} from "./vault.js";
-import {agentNames,historyPanel} from "./analytics.js";
+import {agentNames,historyPanel,readHistory} from "./analytics.js";
 import {projectDirectory} from "./project-directory.js";
 import {queryDataset} from "./dataset-client.js";
 import {discovery} from "./reflection-discovery.js";
@@ -212,7 +212,7 @@ export function workspace(root,view,signal){
     window.scrollTo(0,target&&(anchor||y>top)?y+target.getBoundingClientRect().top-top:y);
     (next||host.querySelector(".scopeAgent"))?.focus({preventScroll:true});
   }
-  function draw(snapshotData){
+  function draw(snapshotData,initialRead){
     const search=link(entryLabel(null,"M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6"),board("reflect",{search:1}),"findLink");
     search.title="反射搜索";
     search.setAttribute("aria-label",search.title);
@@ -238,7 +238,7 @@ export function workspace(root,view,signal){
       if(filters.agent)host.dataset.client=filters.agent;
       else delete host.dataset.client;
       host.append(historyPanel({h,box,label,link,button,board},filters.agent,controller.signal,{
-        snapshotData,filters,applyScope,
+        snapshotData,filters,applyScope,initialRead,
         onEmpty:!nodes.length&&(!directoryFailed||indexMissing)?()=>{
           const slot=box("sr",quickRegistration({h,box,button},registerFromHome));
           slot.dataset.historyControl="";
@@ -265,7 +265,11 @@ export function workspace(root,view,signal){
     controller?.abort();
     const request=controller=new AbortController();
     directoryFailed=false;indexMissing=false;
-    const text=h("p","loading","正在读取项目目录…");text.setAttribute("role","status");
+    // History is independent of the project index. Start both on this visit,
+    // then hand off the same promise to the history panel, including retries.
+    const initialRead=analysis?readHistory(request.signal):null;
+    initialRead?.catch(()=>{}); // The directory may still be pending or aborted.
+    const text=h("p","loading",analysis?"正在读取本机总览…":"正在读取项目目录…");text.setAttribute("role","status");
     host.replaceChildren(text);
     try{
       const result=await directory(request.signal,{
@@ -274,14 +278,14 @@ export function workspace(root,view,signal){
       });
       if(request.signal.aborted)return;
       ({projects,nodes,main,delegates,directoryRead}=result);
-      draw();
+      draw(null,initialRead);
       if(!analysis)restoreScroll();
     }catch(error){
       if(request.signal.aborted)return;
       indexMissing=error.code==="codex_index_missing";
       if(analysis){
         directoryFailed=true;projects=[];nodes=[];main=[];delegates=[];
-        draw();return;
+        draw(null,initialRead);return;
       }
       const guidance=indexMissing
         ?"尚未找到 Codex 会话索引。首次使用时，请先在 Codex 创建一次对话。如果已有记录，请检查服务的 CODEX_HOME 设置。"

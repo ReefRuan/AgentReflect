@@ -17,7 +17,16 @@ function load(){
   try{
     const state=JSON.parse(localStorage.getItem(key));
     if(state?.version===1&&Array.isArray(state.templates)&&state.templates.length<=36&&Array.isArray(state.rules)){
-      return {version:1,templates:state.templates.map(template),rules:state.rules.filter(x=>x&&typeof x.project==="string"&&typeof x.id==="string")};
+      const templates=[],ids=new Set(official.map(t=>t.id));
+      for(const value of state.templates){
+        let t;
+        try{t=template(value);}catch{continue;}
+        if(ids.has(t.id))continue;
+        templates.push(t);ids.add(t.id);
+      }
+      // A discarded template must not leave a global rule for a future import.
+      const rules=state.rules.filter(x=>x&&typeof x.project==="string"&&ids.has(x.id));
+      return {version:1,templates,rules};
     }
   }catch{}
   return {version:1,templates:[],rules:[]};

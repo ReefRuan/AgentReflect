@@ -1,4 +1,4 @@
-import {agentInterface} from "./reflection-interface.js";
+import {agentInterface,searchScope} from "./reflection-interface.js";
 import {highlight,excerpt,resultSummary} from "./reflection-results.js";
 import {references} from "./references.js";
 import {rememberOrigin,returnLink} from "./navigation.js";
@@ -385,8 +385,7 @@ export function discovery(host,ui,q,restored){
     run("search","search",{query:list.term,type:list.type,...pageParams(list)},data=>{
       const {counts,items}=data;
       list.snapshot=data.snapshot_id;
-      info.replaceChildren(label((list.term?"共找到 "+counts.all+" 项":list.type==="project"?"可查看 "+counts.project+" 个项目":"可查看 "+counts.board+" 块看板")+" · "+(coverage[data.coverage]||"覆盖未知")),
-        label("查询时间 "+stamp(data.observed_at)));
+      info.replaceChildren(label((list.term?"共找到 "+counts.all+" 项":list.type==="project"?"可查看 "+counts.project+" 个项目":"可查看 "+counts.board+" 块看板")),searchScope(h,data));
       if(list.term){
         for(const [type,title] of Object.entries(names)){
           const b=button([title,h("span","",String(counts[type]))],()=>search({term:list.term,type,offset:0,prior:[],sensitive:list.sensitive}),"rfFilter");
@@ -439,7 +438,9 @@ export function discovery(host,ui,q,restored){
       const open=sessionLink(obj);
       if(open)head.insertBefore(open,head.lastChild);
       if(obj.type==="project")head.insertBefore(button("搜索项目消息",()=>startMessages(obj),"rfLink"),head.lastChild);
-      const subtitle=[obj.subtitle,obj.model,obj.updated==null?null:"最后记录 "+stamp(obj.updated)].filter(Boolean);
+      const subtitle=[obj.subtitle,obj.model].filter(Boolean);
+      if(obj.type==="session")subtitle.push("创建 "+stamp(obj.created),"最后活动 "+stamp(obj.updated));
+      else if(obj.updated!=null)subtitle.push("最后记录 "+stamp(obj.updated));
       const refLine=h("details","rfRefFold",h("summary","","定位引用"),h("code","rfReference",ref));
       const body=box("rfBody"),modeBar=box("rfModes");
       inspector.replaceChildren(head,h("h3","rfObject",obj.title),label(subtitle.join(" · ")),refLine,modeBar,body);
@@ -609,8 +610,7 @@ export function discovery(host,ui,q,restored){
     info.textContent="正在检索历史消息…";
     run("search","search_messages",{query:state.term,...(project?{project:project.project}:{}),role:state.role,...pageParams(state)},data=>{
       state.snapshot=data.snapshot_id;
-      info.replaceChildren(label("找到 "+data.total+" 条消息 · 已扫描 "+data.scanned+" / "+data.eligible+" 条会话"),
-        data.coverage==="partial"?h("span","rfPartial","仅覆盖部分历史，可在单条会话中继续搜索"):null,
+      info.replaceChildren(label("找到 "+data.total+" 条消息"),searchScope(h,data),
         button("按名称查找",()=>{mode.value="objects";project=null;syncMode();query.value=state.term;search({term:state.term,type:"all",offset:0,prior:[],sensitive:true});},"rfLink"));
       info.title="最近更新的会话优先，最多扫描 24 条，每条从开头最多读 8 MiB，最多 2,000 个命中。";
       const groups=new Map();

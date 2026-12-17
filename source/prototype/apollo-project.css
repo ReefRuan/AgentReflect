@@ -52,8 +52,10 @@
 .sessionPreview{min-width:0}
 .previewHead{display:flex;align-items:center;gap:24px;justify-content:space-between;margin-bottom:20px}
 .previewHead h2{font-size:24px;font-weight:550;line-height:1.35;letter-spacing:-.025em;margin:1px 0 6px;max-height:3.99em;overflow:auto}
-#project .openSession{flex:none;font-weight:500;font-size:14px;padding:9px 20px;background:var(--black);color:var(--skin-panel,white);border-radius:8px}
-#project .openSession:hover{background:var(--skin-label,#40413c);color:var(--skin-panel,white)}
+#project .openSession{display:inline-flex;align-items:center;gap:12px;flex:none;font-weight:650;font-size:15px;min-height:44px;padding:10px 20px;background:#c34106;color:white;border-radius:9px;box-shadow:0 2px 5px #a33b001f}
+#project .openSession:after{content:"";width:8px;height:8px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg)}
+#project .openSession:hover{background:#a93600;color:white}
+#project .openSession:focus-visible{outline:3px solid var(--ember);outline-offset:3px}
 .previewMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--edge);padding:15px 0;margin-bottom:16px}
 .previewMetric{display:grid;gap:4px;justify-content:start;padding-left:24px;border-left:1px solid var(--edge)}
 .previewMetric:first-child{padding:0;border:0}
@@ -481,3 +483,18 @@
 .sbStack .sbPin:first-child:before{top:57px}
 .sbPin:after{pointer-events:none}
 .sbPin time{color:var(--ember)}
+
+.outputRate{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;color:var(--ash);font-size:13px;font-variant-numeric:tabular-nums}
+.outputRate span{white-space:nowrap}
+.outputRate b{color:var(--black);font-weight:600}
+.pMast:has(.outputRate),#project .sessionMeta:has(.outputRate){flex-wrap:wrap}
+.outputRate span+span{margin-inline-start:10px}
+.sessionMeta .outputRate{padding:7px 12px;border-radius:7px;background:var(--wash,rgba(128,128,128,.08))}
+.sessionMeta .outputRate b{font-size:16px}
+.coPending{min-height:88px;color:var(--ash);font-size:13px;justify-content:center}
+.co-time .coPending{min-height:220px;background:linear-gradient(transparent 49%,var(--edge) 50%,transparent 51%) center 78%/100% 1px no-repeat}
+.coPending:before{border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+  .coPending:not(:has(button)):before{animation:coSignal 1s ease-in-out infinite alternate}
+  @keyframes coSignal{to{opacity:.28}}
+}
