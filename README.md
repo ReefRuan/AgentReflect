@@ -6,7 +6,14 @@
 
 <!-- 安装 Agent 请先读 docs/INSTALL.md 和 docs/prompts/INSTALL.md。默认取正式版便携包。缺少匹配包时停止，不自动编译。 -->
 
-<table class="intro"><tr><td width="40%"><a href="assets/readme/codex-card.webp"><img src="assets/readme/codex-card.webp" alt="Codex 统计卡片，展示会话趋势、Token 用量和项目分工" width="355"></a></td><td><p><em>——你知道 Codex 在你的电脑上留下了多少 GB 的上下文吗？</em></p><p><strong>ARK 可以找到 Codex、DSH、Cursor 等 Agent 在本机留下的工作记录与上下文日志。</strong></p><p><strong>ARK 也是 Agent 的自省平台，提供只读反射接口，让 Agent 自主搜索这些记录、复盘协作、接手其他 Agent 的工作。</strong></p></td></tr></table>
+<div>
+<a href="assets/readme/codex-card.webp"><img align="left" src="assets/readme/codex-card.webp" alt="Codex 统计卡片，展示会话趋势、Token 用量和项目分工" width="288"></a>
+<br><br>
+<p><em>——你知道 Codex 在你的电脑上留下了多少 GB 的上下文吗？</em></p>
+<p><strong>ARK 可以找到 Codex、DSH、Cursor 等 Agent 在本机留下的工作记录与上下文日志。</strong></p>
+<p><strong>ARK 也是 Agent 的自省平台，提供只读反射接口，让 Agent 自主搜索这些记录、复盘协作、接手其他 Agent 的工作。</strong></p>
+<br clear="all">
+</div>
 
 ## 总览看板
 
