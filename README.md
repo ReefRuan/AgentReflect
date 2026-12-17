@@ -6,19 +6,15 @@
 
 <!-- 安装 Agent 请先读 docs/INSTALL.md 和 docs/prompts/INSTALL.md。默认取正式版便携包。缺少匹配包时停止，不自动编译。 -->
 
-<!-- ark:card -->
-
-*——你知道 Codex 在你的电脑上留下了多少 GB 的上下文吗？*
-
-**ARK 可以找到 Codex、DSH、Cursor 等 Agent 在本机留下的工作记录与上下文日志。**
-
-**ARK 也是 Agent 的自省平台，提供只读反射接口，让 Agent 自主搜索这些记录、复盘协作、接手其他 Agent 的工作。**
+<table class="intro"><tr><td width="40%"><a href="assets/readme/codex-card.webp"><img src="assets/readme/codex-card.webp" alt="Codex 统计卡片，展示会话趋势、Token 用量和项目分工" width="355"></a></td><td><p><em>——你知道 Codex 在你的电脑上留下了多少 GB 的上下文吗？</em></p><p><strong>ARK 可以找到 Codex、DSH、Cursor 等 Agent 在本机留下的工作记录与上下文日志。</strong></p><p><strong>ARK 也是 Agent 的自省平台，提供只读反射接口，让 Agent 自主搜索这些记录、复盘协作、接手其他 Agent 的工作。</strong></p></td></tr></table>
 
 ## 总览看板
 
 ARK 是一款完全在本地运行的开源工具，安装包只有几十 MB。打开总览，就能看到哪些客户端最活跃、哪些项目消耗的 Token 最多。
 
-<!-- ark:overview -->
+[![Apollo 总览中的五种客户端、活动日历与项目用量排行](assets/readme/01-apollo.webp)](assets/readme/01-apollo.webp)
+
+这张总览记录了 ARK 自己的开发过程。排在项目用量榜首的 `projectdashboard`，就是 ARK。
 
 ## 进入项目，看 Agent 如何协作
 
@@ -26,7 +22,9 @@ ARK 是一款完全在本地运行的开源工具，安装包只有几十 MB。�
 
 *——哦，光是「看板开发」这一个会话，就叫来了 32 个 Luna 子 Agent。真是个 Mega Swarm 啊！*
 
-<!-- ark:team -->
+[![项目的协作结构、模型构成、时间线与协作强度](assets/readme/02b-collaboration.webp)](assets/readme/02b-collaboration.webp)
+
+图中的 **164** 是项目累计的会话记录数。
 
 ## 安装与首次运行
 
@@ -78,14 +76,18 @@ ARK 是一款完全在本地运行的开源工具，安装包只有几十 MB。�
 
 在 **项目 → 协作分析 → 委派树** 选中主会话，顺着分支看谁又叫了帮手。
 
-<!-- ark:tree -->
+[![产品主会话直接委派给三位助手](assets/readme/02-product.webp)](assets/readme/02-product.webp)
+
+主会话直接委派了三个助手，连同主会话共四条记录。
 
 <details>
 <summary>哪些会话读过同一项 Skill？</summary>
 
 在「能力复盘」里选一项 Skill，查看有读取记录的会话。
 
-<!-- ark:skills -->
+[![能力复盘按主对话分组并按 Skill 覆盖会话数排行](assets/readme/02c-skills.webp)](assets/readme/02c-skills.webp)
+
+**11 条会话**读过 `luna-parallel`。
 
 </details>
 
@@ -95,7 +97,9 @@ ARK 是一款完全在本地运行的开源工具，安装包只有几十 MB。�
 
 > 找到这个项目上次的讨论，告诉我最后定了什么。
 
-<!-- ark:reflection -->
+[![左侧反射搜索与右侧新 Agent 对同一会话的回答](assets/readme/03-reflection.webp)](assets/readme/03-reflection.webp)
+
+左侧是搜索结果，右侧是新 Agent 的回复排版。两边都找到了会话，Agent 未获原文读取权限。
 
 [反射与授权](docs/REFLECTION.md) · [交接提示词](docs/prompts/HANDOFF.md)
 
@@ -103,7 +107,9 @@ ARK 是一款完全在本地运行的开源工具，安装包只有几十 MB。�
 
 在 **数据管理 → 数据接口** 打开 `client_totals`，查看各客户端有多少会话记录了 Token 用量。
 
-<!-- ark:data -->
+[![上方为 client_totals 原始数据，下方为同一范围的自定义看板预览](assets/readme/04-data.webp)](assets/readme/04-data.webp)
+
+上方是原始数据，下方是按客户端分组的看板预览。
 
 在 **总览 → ＋** 复制提示词，让 Agent 按你的需求做一张看板。
 
