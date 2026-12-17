@@ -4,12 +4,14 @@
 
 ## 用合成数据在一台机器上演练
 
-先按[安装指南](INSTALL.md#两条合成会话)创建示例，保留 APP 和 LAB 变量。以下演练单独生成 Codex 样例，不读取已注册的来源。在同一终端执行一次。
+在 macOS 或 Linux 上，便携版进入解压后的 Agent Reflect 目录，源码版进入已构建的 source 目录。以下命令在独立临时目录里生成 Codex 样例，不读取已注册的来源。
 
 ```sh
+umask 077
+APP="$(pwd -P)"
 if [ -x "$APP/ark" ]; then BASE="$APP/app/server"; else BASE="$APP"; fi
 NODE="$BASE/backend/collector/target/release/agentreflect-node"
-DIR=$(mktemp -d "$LAB/node.XXXXXXXX") || exit 1
+DIR=$(mktemp -d "${TMPDIR:-/tmp}/node.XXXXXXXX") || exit 1
 printf '%s\n' '{"type":"session_meta","timestamp":"2025-01-01T00:00:00Z","payload":{"id":"11111111-1111-4111-8111-111111111111","cwd":"/work/demo"}}' '{"type":"event_msg","timestamp":"2025-01-01T00:00:00Z","payload":{"type":"task_complete"}}' > "$DIR/sample.jsonl"
 "$NODE" stage "$DIR/queue.sqlite" device1 demo codex "$DIR/sample.jsonl"
 "$NODE" status "$DIR/queue.sqlite"

@@ -1,16 +1,22 @@
 # 安装与升级
 
-[交给 Agent 安装](prompts/INSTALL.md) · [配置数据源](CONFIGURATION.md) · [只用合成数据体验](#两条合成会话)
+[交给 Agent 安装](prompts/INSTALL.md) · [配置数据源](CONFIGURATION.md)
 
 ## 使用便携包
 
-选择匹配系统和架构的 ZIP。用可信的 SHA256 清单核对下载文件。Windows 可在 PowerShell 运行 `Get-FileHash -Algorithm SHA256 文件名`，Mac 可运行 `shasum -a 256 文件名`，Linux 可运行 `sha256sum 文件名`。校验不符就停止。解压到新的空目录，保留整个 Agent Reflect 文件夹。
+**默认安装方式是下载正式版便携包，解压即用。** 无需克隆仓库、安装编译工具或另外配置 Python。委托 Agent 安装时，请同时遵循[安装提示词](prompts/INSTALL.md)。
 
-| 系统 | 在解压目录启动 |
-| --- | --- |
-| macOS Apple Silicon | 双击「启动.command」或运行 `./ark` |
-| Windows x64 | 全部提取后双击 start.cmd，浏览器会自动打开 |
-| Linux ARM64 glibc | 运行 `sh start.sh` 或 `./ark` |
+1. 确认本机系统和处理器架构。打开 [Agent Reflect Releases](https://github.com/ReefRuan/AgentReflect/releases)，选择最新稳定版或用户指定的正式版本。
+2. 展开 **Assets**，按下表精确匹配 ZIP 文件名。跳过 GitHub 自动生成的 Source code 归档。已有同版便携包可直接校验。
+3. 对照同一版本发行说明中的 **SHA-256** 校验下载文件。Windows 可在 PowerShell 运行 `Get-FileHash -Algorithm SHA256 文件名`，Mac 可运行 `shasum -a 256 文件名`，Linux 可运行 `sha256sum 文件名`。校验不符就停止。解压到新的空目录，保留整个 Agent Reflect 文件夹。
+
+| 系统 | 下载文件 | 在解压目录启动 |
+| --- | --- | --- |
+| macOS Apple Silicon | `AgentReflect-macos-arm64.zip` | 双击「启动.command」或运行 `./ark` |
+| Windows x64 | `AgentReflect-windows-x64.zip` | 全部提取后双击 start.cmd，浏览器会自动打开 |
+| Linux ARM64 glibc | `AgentReflect-linux-arm64.zip` | 运行 `sh start.sh` 或 `./ark` |
+
+**没有找到对应版本的包？** 若只有源码、草稿或预发布版，或无法核验文件，请停止并说明缺少的版本、平台或校验信息。不要自动换平台、降级或从源码编译。
 
 启动器会初始化缺少的配置。使用终端打印的本机地址。不要为了访问另一个实例而停止原服务。没有对应平台的包时不要混用其他平台的二进制文件。
 
@@ -26,7 +32,7 @@
 
 在 [Releases](https://github.com/ReefRuan/AgentReflect/releases) 选择对应版本的 `AgentReflect-windows-x64.zip`。已有 ZIP 可直接校验。直接启动只需完整的 ZIP，无需另装 GitHub CLI、Python、Node.js 或 Rust。
 
-浏览器下载受阻时，可在空目录打开 PowerShell，用有仓库访问权限的 GitHub CLI 按文件名下载。私有草稿仅对有相应权限的账号可见。输入提供方给出的完整版本标签，避免选到其他平台或旧版本。
+浏览器下载受阻时，可在空目录打开 PowerShell，用有仓库访问权限的 GitHub CLI 按文件名下载。只使用已发布的正式版本。输入提供方给出的完整版本标签，避免选到其他平台或旧版本。
 
 ```powershell
 $tag = Read-Host '输入完整版本标签'
@@ -69,6 +75,8 @@ $env:ARK_HOME = Join-Path $env:LOCALAPPDATA ("AgentReflect-Test-" + [guid]::NewG
 
 ## 从源码运行
 
+以下仅供明确选择自行构建的开发者使用。安装正式版请直接跳到[接入本机数据](#接入本机数据)。
+
 在 macOS 或 Linux 的项目根目录执行。需要 Rust、C 编译工具和带 SQLite 的系统 Python 3.9 或更高版本。首次编译可能需要下载锁定依赖。以下测试使用临时目录，退出后不保留演示数据。
 
 ```sh
@@ -89,54 +97,13 @@ fi
 "$ARK" start "$APP" --manage
 ```
 
-## 接入本机
+## 接入本机数据
 
-用真实用户环境启动。打开「数据管理 → 数据源」，在授权范围内[注册并验证来源](CONFIGURATION.md)。如果只想试用，请跳过注册，用下面的独立示例。
+打开启动时显示的本机地址，进入「数据管理 → 数据源」。想先看一个客户端，选择手动注册并应用配置。要接入全部默认来源，点击「一键注册数据源」。
 
-## 两条合成会话
+等采集完成后点击「查看总览」，确认已接入的客户端和会话出现在看板上。如果没有记录，先检查日期筛选和来源状态，参见[总览为空怎么办](CONFIGURATION.md#已找到为什么总览还是空的)。
 
-先开一个新终端，源码版进入已经构建的 source 目录，便携版进入含 ark 的解压根目录。把输出的目录位置记下来。示例文件和运行状态都留在代码目录外。下次重开时复用该目录，不要重复生成示例。
-
-```sh
-umask 077
-APP="$(pwd -P)"
-LAB="$(mktemp -d "$HOME/agent-reflect-demo.XXXXXXXX")" || exit 1
-printf '演示目录 %s\n' "$LAB"
-mkdir -p "$LAB/.workbuddy/projects/sample" "$LAB/tmp" || exit 1
-printf '%s\n' '{"type":"message","timestamp":1735689600,"providerData":{"messageId":"sample-a","usage":{"totalTokens":37}}}' > "$LAB/.workbuddy/projects/sample/a.jsonl"
-printf '%s\n' '{"type":"message","timestamp":1735689600,"providerData":{"messageId":"sample-b"}}' > "$LAB/.workbuddy/projects/sample/b.jsonl"
-cat > "$LAB/boards.json" <<'JSON'
-{"version":1,"datasets":[
-  {"name":"clients","title":"客户端历史","dataset":"client_totals","method":"query","params":{},"transform":{}}
-],"boards":[
-  {"title":"各客户端的会话数","from":"clients","view":"bars","label":"agent","value":"sessions"}
-]}
-JSON
-```
-
-示例只有日志，没有 WorkBuddy 会话数据库。页面提示「部分缺失」符合预期。第二条会话没有用量记录，不能把它当作消耗为零。
-
-## 实例与启动
-
-```sh
-if [ -x "$APP/ark" ]; then ARK="$APP/ark"; else ARK="$APP/backend/registry/target/release/ark"; fi
-demo() { HOME="$LAB" ARK_HOME="$LAB/profiles" "$ARK" --profile demo "$@"; }
-demo init
-demo source add workbuddy --path "$LAB/.workbuddy"
-demo source inspect workbuddy
-demo config set boards "$LAB/boards.json"
-demo config validate
-demo start "$APP" --manage
-```
-
-最后一条命令在前台运行。看到本机地址后，保留该终端。打开地址进入总览。要试网页操作，在「数据管理 → 数据源」点击「应用配置」，等待采集完成，点击「查看总览」。已由 CLI 注册的路径无需再次添加。若由 Agent 启动，保留运行会话并记录如何停止。
-
-## 核对结果
-
-1. 使用终端输出的本机地址。不要假定端口固定。看板首次加载可能需要几秒。总览清除筛选或选择 2025-01-01，应显示 2 条会话、1 条有 Token 记录、合计 37 Token。
-2. 在「数据管理 → 派生集与看板」选「Agent 配置」，打开「各客户端的会话数」。WorkBuddy 应为 2。也可把 `/apollo.html?view=protection&tab=boards&origin=agent` 接在本机地址的端口后。
-3. 无浏览器时，检查同一端口的 `/api/v1/boards` 和 `/api/v1/datasets/client_totals`。核对看板定义和 workbuddy 行的 sessions、known、tokens 分别为 2、1、37。明确说明没有验收页面。遇到空结果先等首轮采集结束，检查来源状态和路径，避免重复注册。
-4. 用 Ctrl+C 停止本次服务。保留 APP、LAB 和上面的 demo 函数，重新执行 `demo start "$APP" --manage`，使用新输出的地址复查。重开终端时先还原 APP、LAB、ARK 和 demo 函数。不要再次 init。
+想让新对话查阅看板或历史消息，请到「反射 → 我的视角」[设置共享范围](REFLECTION.md#授权与撤销)。
 
 ## 升级、停止与卸载
 
