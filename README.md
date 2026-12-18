@@ -1,4 +1,4 @@
-# Agent Reflect Kit · ARK
+# Agent Reflect Kit · ARK v0.2.0
 
 [![哔哩哔哩](assets/readme/bilibili.svg)](https://space.bilibili.com/2869626) [![GitHub](assets/readme/github.svg)](https://github.com/ReefRuan) [![交流群](assets/readme/qq-group.svg)](https://qm.qq.com/q/TpFfZHWfw4)　欢迎 ⭐ Star 支持
 
