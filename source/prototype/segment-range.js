@@ -1,3 +1,4 @@
+import {uiText} from "./locale.js";
 // Keep time and the positions of the handles on the same scale, including idle periods.
 export const moment=t=>new Date(t+28800000).toISOString().slice(5,16).replace("T"," ");
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -6,8 +7,8 @@ export function messageRange({el,box,btn},items,state,refresh){
   const times=dated.map(m=>m.at);
   const start=Math.min(...times),end=Math.max(...times),span=end-start;
   const label=el("span","segPeriod"),readout=el("span","segReadout");
-  const reset=btn("全部时间",()=>change(0,1),"segReset");
-  const heading=box("segHead",el("span","coNo","01"),el("h3","","对话历程"),label,reset);
+  const reset=btn(uiText("全部时间"),()=>change(0,1),"segReset");
+  const heading=box("segHead",el("span","coNo","01"),el("h3","",uiText("对话历程")),label,reset);
   const density=box("tlDensity"),selection=box("tlWindow");
   const left=box("tlGrip tlLeft"),right=box("tlGrip tlRight");
   const rail=box("tlRail",density,selection,left,right);
@@ -28,11 +29,11 @@ export function messageRange({el,box,btn},items,state,refresh){
   if(span>0&&from>=start&&to<=end&&to>from){
     lo=fraction(from);hi=fraction(to);
   }
-  for(const [node,title] of [[left,"起始时间"],[selection,"平移选区"],[right,"结束时间"]]){
+  for(const [node,title] of [[left,uiText("起始时间")],[selection,uiText("平移选区")],[right,uiText("结束时间")]]){
     node.tabIndex=0;
     node.setAttribute("role","slider");
     node.setAttribute("aria-label",title);
-    node.title=title+" · 左右键微调";
+    node.title=title+uiText(" · 左右键微调");
     node.onkeydown=e=>{
       if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
       e.preventDefault();
@@ -90,19 +91,19 @@ export function messageRange({el,box,btn},items,state,refresh){
     const axis=box("segAxis");
     for(let i=0;i<=4;i++)axis.append(el("span","",moment(clock(i/4)).slice(span<86400000?6:0)));
     rail.after(axis);
-    const hint="按全部消息数 · 拖动两端选时间，中间可平移";
+    const hint=uiText("按全部消息数 · 拖动两端选时间，中间可平移");
     readout.textContent=hint;
     rail.addEventListener("pointermove",e=>{
       const i=Math.min(bins.length-1,Math.floor(pos(e)*bins.length));
-      readout.textContent=moment(clock(i/bins.length))+" — "+moment(clock((i+1)/bins.length))+" · "+bins[i].n+" 条消息";
+      readout.textContent=moment(clock(i/bins.length))+" — "+moment(clock((i+1)/bins.length))+" · "+bins[i].n+uiText(" 条消息");
     });
     rail.onpointerleave=()=>{readout.textContent=hint;};
   }else{
     rail.parentNode.hidden=reset.hidden=true;
-    label.textContent=dated.length?moment(start):"无有效时间";
-    readout.textContent="没有可划分的时间跨度，展示全部消息";
+    label.textContent=dated.length?moment(start):uiText("无有效时间");
+    readout.textContent=uiText("没有可划分的时间跨度，展示全部消息");
   }
-  if(items.length!==dated.length)root.append(el("span","segReadout"," · "+(items.length-dated.length)+" 条无时间，仅计入全部时间"));
+  if(items.length!==dated.length)root.append(el("span","segReadout"," · "+(items.length-dated.length)+uiText(" 条无时间，仅计入全部时间")));
   return {root,includes:m=>(!lo&&hi===1)||(m.at>=clock(lo)&&m.at<=clock(hi)),
     highlight(hits){
       for(const b of bins)b.node.classList.remove("hit");

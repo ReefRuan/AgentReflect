@@ -1,3 +1,4 @@
+import {uiText} from "./locale.js";
 // Shared by the project panels, saved views and the local Node client.
 // Rows remain data. Only a renderer knows how to turn them into DOM.
 const numeric=new Set(["integer","number"]);
@@ -5,7 +6,7 @@ const fields=definition=>definition.split(" ").map(token=>{
   const [name,type="string"]=token.split(":");return {name,type};
 });
 export function dataset(name,frame,meta={}){
-  if(!frame||!Array.isArray(frame.rows)||!Array.isArray(frame.fields))throw Error("缺少数据表 "+name);
+  if(!frame||!Array.isArray(frame.rows)||!Array.isArray(frame.fields))throw Error(uiText("缺少数据表 ")+name);
   const upstream=meta.lineage;
   const lineage=upstream?.frames?.[name]?{
     source:upstream.source,source_snapshot:upstream.source_snapshot,dataset:name,
@@ -32,7 +33,7 @@ function affinity(input){
   let budget=250000;
   for(const [id,names] of sessions){
     for(let a=0;a<names.length;a++)for(let b=a+1;b<names.length;b++){
-      if(--budget<0)throw Error("组合超过 25 万次，缩小会话范围后再计算。");
+      if(--budget<0)throw Error(uiText("组合超过 25 万次，缩小会话范围后再计算。"));
       const [first,second]=[names[a],names[b]].sort();
       const key=JSON.stringify([first,second]);
       if(!hits.has(key))hits.set(key,{first,second,ids:[]});
@@ -102,7 +103,7 @@ export function waitCoverage(paired,lo=-Infinity,hi=Infinity){
 
 function reflect(input){
   const groups=new Map();
-  const rank={document:"已读文档",mention:"仅提及",skill:"已读 Skill",tool:"工具"};
+  const rank={document:uiText("已读文档"),mention:uiText("仅提及"),skill:uiText("已读 Skill"),tool:uiText("工具")};
   const turns=new Map();
   for(const e of [...input.rows].sort((a,b)=>a.line-b.line)){
     if(e.kind==="start"){turns.set(e.session,e.line);continue;}
@@ -157,7 +158,7 @@ function handoffs(input){
       return Number.isFinite(delta)&&delta>=0?delta:null;
     }
     const row={task:first.task,relation:first.relation,actor,
-      outcome:conflict?"记录冲突":adopt?"采纳":reject?"退回":reply?"处置未知":"答复未知",
+      outcome:conflict?uiText("记录冲突"):adopt?uiText("采纳"):reject?uiText("退回"):reply?uiText("处置未知"):uiText("答复未知"),
       turnaround_ms:duration(request,reply),wait_ms:duration(one("wait_start"),one("wait_end"))};
     rows.push(row);evidence.set(row,facts);
   }
@@ -165,13 +166,13 @@ function handoffs(input){
 }
 
 export const operations={
-  handoffs:{version:1,title:"按工单和关联标识核对请求与处置",shape:"handoff",required:"task relation kind actor peer evidence artifact time",fields:"task relation actor outcome turnaround_ms:integer wait_ms:integer",run:handoffs},
-  affinity:{version:1,title:"Skill 集合交并",shape:"matrix",required:"skill session line",fields:"first second shared:integer union:integer jaccard:number",run:affinity},
-  waits:{version:1,title:"等待区间与跨会话求交",shape:"interval",required:"session tool start end status start_line end_line",fields:"session tool start end start_line:integer end_line:integer status elapsed_ms:integer overlap_ms:integer",run:waits},
-  reflect:{version:1,title:"按类型与名称归并上下文证据",shape:"document",required:"session kind line name",fields:"session category name hits:integer turns:integer first:integer last:integer failed:integer",run:reflect},
-  relations:{version:1,title:"明确父子关系",shape:"graph",required:"session parent agent kind created",fields:"parent session agent kind created:integer",run:relations},
-  rank:{version:1,title:"按数值降序",shape:"table",required:"",run(input,spec){
-    if(!input.fields.some(f=>f.name===spec.field&&numeric.has(f.type)))throw Error("排序需要数值字段");
+  handoffs:{version:1,title:uiText("按工单和关联标识核对请求与处置"),shape:"handoff",required:"task relation kind actor peer evidence artifact time",fields:"task relation actor outcome turnaround_ms:integer wait_ms:integer",run:handoffs},
+  affinity:{version:1,title:uiText("Skill 集合交并"),shape:"matrix",required:"skill session line",fields:"first second shared:integer union:integer jaccard:number",run:affinity},
+  waits:{version:1,title:uiText("等待区间与跨会话求交"),shape:"interval",required:"session tool start end status start_line end_line",fields:"session tool start end start_line:integer end_line:integer status elapsed_ms:integer overlap_ms:integer",run:waits},
+  reflect:{version:1,title:uiText("按类型与名称归并上下文证据"),shape:"document",required:"session kind line name",fields:"session category name hits:integer turns:integer first:integer last:integer failed:integer",run:reflect},
+  relations:{version:1,title:uiText("明确父子关系"),shape:"graph",required:"session parent agent kind created",fields:"parent session agent kind created:integer",run:relations},
+  rank:{version:1,title:uiText("按数值降序"),shape:"table",required:"",run(input,spec){
+    if(!input.fields.some(f=>f.name===spec.field&&numeric.has(f.type)))throw Error(uiText("排序需要数值字段"));
     const rows=[...input.rows].sort((a,b)=>(b[spec.field]??-Infinity)-(a[spec.field]??-Infinity));
     return {rows,proof:input.proof};
   }}
@@ -179,11 +180,11 @@ export const operations={
 
 export function transform(input,spec){
   const {method,name}=spec;
-  if(!Object.hasOwn(operations,method))throw Error("未知转换 "+method);
+  if(!Object.hasOwn(operations,method))throw Error(uiText("未知转换 ")+method);
   const op=operations[method];
-  if(spec.version!=null&&spec.version!==op.version)throw Error("转换版本不受支持");
+  if(spec.version!=null&&spec.version!==op.version)throw Error(uiText("转换版本不受支持"));
   for(const key of op.required.split(" ").filter(Boolean)){
-    if(!input.fields.some(f=>f.name===key))throw Error(op.title+" 缺少字段 "+key);
+    if(!input.fields.some(f=>f.name===key))throw Error(op.title+uiText(" 缺少字段 ")+key);
   }
   const result=op.run(input,spec);
   const parent=input.meta.lineage||{};
@@ -198,8 +199,8 @@ export function transform(input,spec){
 
 export function visualization(result,spec){
   if(spec.view==="bars"){
-    if(!result.fields.some(f=>f.name===spec.label)||!result.fields.some(f=>f.name===spec.value&&numeric.has(f.type)))throw Error("条形图需要分类与数值字段");
-  }else if(spec.view!=="table"&&spec.view!==result.shape)throw Error("当前结果为 "+result.shape+"，不能绘制 "+spec.view);
+    if(!result.fields.some(f=>f.name===spec.label)||!result.fields.some(f=>f.name===spec.value&&numeric.has(f.type)))throw Error(uiText("条形图需要分类与数值字段"));
+  }else if(spec.view!=="table"&&spec.view!==result.shape)throw Error(uiText("当前结果为 ")+result.shape+uiText("，不能绘制 ")+spec.view);
   return {...spec,result};
 }
 
@@ -207,17 +208,17 @@ export function visualization(result,spec){
 export function plan(config){
   const nodes=new Map();
   const steps=config.transformations??[];
-  if(!Array.isArray(steps)||steps.length>64)throw Error("转换数量超过限制");
+  if(!Array.isArray(steps)||steps.length>64)throw Error(uiText("转换数量超过限制"));
   for(const d of config.datasets)nodes.set(d.name,{dataset:d,shape:"table"});
   for(const t of steps){
-    if(!t||typeof t.name!=="string"||!/^[a-z][a-z0-9_]{0,62}$/.test(t.name)||nodes.has(t.name)||!Object.hasOwn(operations,t.method)||t.version!==operations[t.method].version)throw Error("检查转换的名称、方法和版本");
-    if(t.method==="rank"&&(typeof t.field!=="string"||!t.field))throw Error("排序需要指定字段");
+    if(!t||typeof t.name!=="string"||!/^[a-z][a-z0-9_]{0,62}$/.test(t.name)||nodes.has(t.name)||!Object.hasOwn(operations,t.method)||t.version!==operations[t.method].version)throw Error(uiText("检查转换的名称、方法和版本"));
+    if(t.method==="rank"&&(typeof t.field!=="string"||!t.field))throw Error(uiText("排序需要指定字段"));
     nodes.set(t.name,{step:t,shape:operations[t.method].shape});
   }
   function root(key,path=[]){
-    if(!nodes.has(key))throw Error("未定义的输入 "+key);
-    if(path.includes(key))throw Error("存在循环依赖 "+[...path,key].join(" → "));
-    if(path.length>8)throw Error("每条计算链最多八步");
+    if(!nodes.has(key))throw Error(uiText("未定义的输入 ")+key);
+    if(path.includes(key))throw Error(uiText("存在循环依赖 ")+[...path,key].join(" → "));
+    if(path.length>8)throw Error(uiText("每条计算链最多八步"));
     const n=nodes.get(key);
     return n.dataset||root(n.step.from,[...path,key]);
   }
@@ -227,7 +228,7 @@ export function plan(config){
     function get(key){
       if(cache.has(key))return cache.get(key);
       const n=nodes.get(key);
-      if(!n)throw Error("未定义的输入 "+key);
+      if(!n)throw Error(uiText("未定义的输入 ")+key);
       const p=n.dataset?Promise.resolve().then(()=>load(n.dataset)):get(n.step.from).then(input=>transform(input,n.step));
       cache.set(key,p);
       p.catch(()=>cache.delete(key));

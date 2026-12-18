@@ -1,3 +1,4 @@
+import {uiCount,uiText} from "./locale.js";
 import {taskBoardName} from "./project-boards.js";
 import {sessionIdentity,modelGroups,modelName,modelTier,tierText,tiers,tierMark,unassigned} from "./branch-models.js";
 import {observations} from "./apollo-atlas-data.js";
@@ -11,7 +12,7 @@ const clock=t=>new Date(t+28800000).toISOString().slice(0,10);
 const sum=(rows,value)=>rows.reduce((acc,r)=>acc+value(r),0);
 const eventId=e=>[e.id,e.time,e.kind,e.wait?.start_line||e.proof||""].join("/");
 const kinds=["创建","委派","关联","读取","更新","工单","等待","跨度"];
-const titles={structure:"协作结构",rank:"委派与工作分布",mix:"Agent 与模型构成",time:"协作时间线",trend:"协作演变"};
+const titles={structure:uiText("协作结构"),rank:uiText("委派与工作分布"),mix:uiText("Agent 与模型构成"),time:uiText("协作时间线"),trend:uiText("协作演变")};
 
 // Follow only explicit project-scoped parent IDs supplied by the dataset.
 // A matching directory, task, model or timestamp cannot establish a link.
@@ -35,11 +36,11 @@ function activity(data,actions,rows,waiting){
   const {events}=observations(data,actions);
   for(const r of rows){
     if(r.created)events.push({id:r.session,time:r.created,kind:r.parent?r.agent==="codex"?"委派":"关联":"创建",title:client(r)+" · "+r.name});
-    if(r.agent!=="codex"&&r.updated)events.push({id:r.session,time:r.updated,kind:"更新",title:"最近更新 · "+client(r)});
-    if(r.created&&r.updated>r.created)events.push({id:r.session,time:r.created,end:r.updated,kind:"跨度",title:"创建至最近更新，含空闲"});
+    if(r.agent!=="codex"&&r.updated)events.push({id:r.session,time:r.updated,kind:"更新",title:uiText("最近更新 · ")+client(r)});
+    if(r.created&&r.updated>r.created)events.push({id:r.session,time:r.created,end:r.updated,kind:"跨度",title:uiText("创建至最近更新，含空闲")});
   }
   for(const w of waiting.paired)events.push({id:w.session,time:timestamp(w.start),end:timestamp(w.end),kind:"等待",wait:w,
-    title:w.tool+" · "+(w.elapsed_ms/1000).toFixed(2)+" 秒",proof:"L"+w.start_line+" → L"+w.end_line});
+    title:w.tool+" · "+(w.elapsed_ms/1000).toFixed(2)+uiText(" 秒"),proof:"L"+w.start_line+" → L"+w.end_line});
   return events.sort((a,b)=>a.time-b.time);
 }
 
@@ -48,7 +49,7 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
   const symbol=r=>tierMark(el,modelTier(r),r.agent);
   let index,owners,groups,codex,events;
   function indexSnapshot(){
-    rows=rows.map(r=>r.name?r:{...r,name:client(r)+" · 未命名会话"});
+    rows=rows.map(r=>r.name?r:{...r,name:client(r)+uiText(" · 未命名会话")});
     ({index,owners,groups}=organization(rows));
     codex=new Map(data.sessions.map(s=>[s.id,s]));
     events=waiting?activity(data,ui.actions,rows,waiting).filter(e=>index.has(e.id)):[];
@@ -70,7 +71,7 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
   }
   function page(label,dest){
     const a=link(label,dest+"&dashboard="+encodeURIComponent(collabParams(q)),"aText");
-    a.title="查看项目明细，返回协作分析后恢复筛选";
+    a.title=uiText("查看项目明细，返回协作分析后恢复筛选");
     return a;
   }
   content.append(board);
@@ -96,9 +97,9 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
   const branch=id=>update({branch:q.get("branch")===id?null:id,detail:null,event:null,period:null});
   function evidence(r,section="brief"){
     const a=r.agent==="codex"&&codex.has(r.session)
-      ?link("深入观察",url("sessions",r.session)+"&from=collaboration&"+collabParams(q)+"&section="+section,"coExplore")
-      :button("深入观察",()=>observe(r),"coExplore");
-    a.setAttribute("aria-label","深入观察 · "+r.name);
+      ?link(uiText("深入观察"),url("sessions",r.session)+"&from=collaboration&"+collabParams(q)+"&section="+section,"coExplore")
+      :button(uiText("深入观察"),()=>observe(r),"coExplore");
+    a.setAttribute("aria-label",uiText("深入观察 · ")+r.name);
     return a;
   }
   // External sessions have no Codex evidence page. Keep the selected tree in
@@ -106,19 +107,19 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
   function observe(r){
     const parent=index.get(r.parent);
     const children=rows.filter(row=>row.parent===r.session);
-    const close=button("返回协作分析",()=>dialog.close(),"aText");
+    const close=button(uiText("返回协作分析"),()=>dialog.close(),"aText");
     const status=el("p","coSub");
     status.setAttribute("role","status");
     const log=box("coTranscript");
     const dialog=el("dialog","coObservation",
-      box("coHead",el("h2","","深入观察"),close),
+      box("coHead",el("h2","",uiText("深入观察")),close),
       el("h3","",r.name),note(identity(r)),
-      note([r.created&&"创建于 "+formatMoment(r.created),r.updated&&"更新于 "+formatMoment(r.updated)].filter(Boolean).join(" · ")),
-      parent?note("上级对话 · "+parent.name):null,
-      children.length?el("details","",el("summary","",children.length+" 个直接关联的子对话"),
+      note([r.created&&uiText("创建于 ")+formatMoment(r.created),r.updated&&uiText("更新于 ")+formatMoment(r.updated)].filter(Boolean).join(" · ")),
+      parent?note(uiText("上级对话 · ")+parent.name):null,
+      children.length?el("details","",el("summary","",children.length+uiText(" 个直接关联的子对话")),
         children.map(child=>note(child.name))):null,
-      el("h4","","历史消息"),status,log);
-    dialog.setAttribute("aria-label","深入观察 · "+r.name);
+      el("h4","",uiText("历史消息")),status,log);
+    dialog.setAttribute("aria-label",uiText("深入观察 · ")+r.name);
     const controller=new AbortController();
     const dismiss=()=>dialog.close();
     ui.signal.addEventListener("abort",dismiss,{once:true});
@@ -128,7 +129,7 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
     content.append(dialog);dialog.showModal();
     const ref="session."+data.project+"."+r.session;
     async function load(params){
-      status.textContent="正在读取历史消息…";
+      status.textContent=uiText("正在读取历史消息…");
       try{
         const res=await fetch("/api/v1/reflection",{method:"POST",headers:{"Content-Type":"application/json"},
           signal:controller.signal,redirect:"error",cache:"no-store",body:JSON.stringify(params)});
@@ -137,29 +138,29 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
         return await res.json();
       }catch(error){
         if(controller.signal.aborted)return;
-        status.textContent=error.message==="changed"?"记录已更新，请重新读取。":"暂时无法读取历史消息，仍可查看上方的会话资料。";
-        status.append(button("重新读取",()=>{log.replaceChildren();more();},"aText"));
+        status.textContent=error.message==="changed"?uiText("记录已更新，请重新读取。"):uiText("暂时无法读取历史消息，仍可查看上方的会话资料。");
+        status.append(button(uiText("重新读取"),()=>{log.replaceChildren();more();},"aText"));
       }
     }
     async function more(page={}){
       const result=await load({action:"messages",ref,limit:10,...page});
       if(!result)return;
-      status.textContent=(result.total?"共 "+result.total+" 条消息 · 最近优先":"未找到可读消息")+
-        (result.coverage==="partial"?" · 记录可能不完整":"");
+      status.textContent=(result.total?uiText("共 ")+result.total+uiText(" 条消息 · 最近优先"):uiText("未找到可读消息"))+
+        (result.coverage==="partial"?uiText(" · 记录可能不完整"):"");
       for(const item of result.items){
         const body=el("p","",item.text);
-        const stamp=item.time?new Date(item.time).toLocaleString("zh-CN",{hour12:false}):"时间未知";
-        const row=el("article","",text((item.role==="user"?"用户":"助手")+" · "+stamp),body);
+        const stamp=item.time?new Date(item.time).toLocaleString("zh-CN",{hour12:false}):uiText("时间未知");
+        const row=el("article","",text((item.role==="user"?uiText("用户"):uiText("助手"))+" · "+stamp),body);
         if(item.truncated){
-          const expand=button("查看原文",async()=>{
+          const expand=button(uiText("查看原文"),async()=>{
             expand.disabled=true;
             const part=await load({action:"read",ref:item.ref,offset});
             expand.disabled=false;
             if(!part)return;
-            status.textContent="共 "+result.total+" 条消息 · 最近优先";
+            status.textContent=uiText("共 ")+result.total+uiText(" 条消息 · 最近优先");
             body.textContent=(offset?body.textContent:"")+part.message.text;
             offset=part.next_offset;
-            if(offset==null)expand.remove();else expand.textContent="继续阅读";
+            if(offset==null)expand.remove();else expand.textContent=uiText("继续阅读");
           },"aText");
           let offset=0;
           row.append(expand);
@@ -167,7 +168,7 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
         log.append(row);
       }
       if(result.next_offset!=null){
-        const next=button("更早的消息",()=>{
+        const next=button(uiText("更早的消息"),()=>{
           next.remove();more({offset:result.next_offset,snapshot_id:result.snapshot_id});
         },"aText");
         log.append(next);
@@ -180,15 +181,15 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
     '.coNode[aria-pressed=true]'),"coName coNode",q.get("detail")===r.session);
   function inspect(r){
     const parent=index.get(r.parent);
-    return box("coEvidence",symbol(r),el("strong","",r.name),text([identity(r),tierText(r),parent?(parent.agent!==r.agent?"跨客户端上级 "+client(parent)+" · ":r.agent==="codex"?"委派自 ":"关联自 ")+parent.name:null,r.created&&clock(r.created),r.skills!=null?r.skills+" 种 Skill":null].filter(Boolean).join(" · ")),
-      box("coActions",button("关闭",()=>update({detail:null}),"aText"),evidence(r)));
+    return box("coEvidence",symbol(r),el("strong","",r.name),text([identity(r),tierText(r),parent?(parent.agent!==r.agent?uiText("跨客户端上级 ")+client(parent)+" · ":r.agent==="codex"?uiText("委派自 "):uiText("关联自 "))+parent.name:null,r.created&&clock(r.created),r.skills!=null?r.skills+uiText(" 种 Skill"):null].filter(Boolean).join(" · ")),
+      box("coActions",button(uiText("关闭"),()=>update({detail:null}),"aText"),evidence(r)));
   }
   const insert=tools.querySelector(".panelAdd");
   let failed=false;
   function pending(){
-    const status=box("pendingCaption coPending",failed?"复盘记录暂不可用":"正在读取工具与等待记录…");
+    const status=box("pendingCaption coPending",failed?uiText("复盘记录暂不可用"):uiText("正在读取工具与等待记录…"));
     status.setAttribute("role","status");
-    if(failed)status.append(button("重试",complete,"aText"));
+    if(failed)status.append(button(uiText("重试"),complete,"aText"));
     return status;
   }
   function refreshStatus(){
@@ -216,23 +217,23 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
     draw(stable);
   }
   function workPanel(){
-    const open=page("查看全部工单",url("work"));
+    const open=page(uiText("查看全部工单"),url("work"));
     const title=el("h2","",taskBoardName);
-    const head=box("coHead",text("06","coNo"),title,text("我的自定义看板","customBoardTag"),
-      text("全项目 · 不随上方筛选变化"),open);
+    const head=box("coHead",text("06","coNo"),title,text(uiText("我的自定义看板"),"customBoardTag"),
+      text(uiText("全项目 · 不随上方筛选变化")),open);
     const card=el("section","coPanel co-work",head);
     card.setAttribute("aria-label",taskBoardName);
     card.id="task-board";
     if(!waiting){card.append(pending());return card;}
     const tasks=data.handoff?.tasks;
     if(!tasks?.length){
-      card.append(note(data.handoffError||(!tasks?"工单快照暂不可用。":"尚未登记工单。")));
+      card.append(note(data.handoffError||(!tasks?uiText("工单快照暂不可用。"):uiText("尚未登记工单。"))));
       return card;
     }
     const counts=[
-      ["受阻",tasks.filter(t=>t.state==="blocked").length],
-      ["其他未完成",tasks.filter(t=>!["blocked","done"].includes(t.state)).length],
-      ["已完成",tasks.filter(t=>t.state==="done").length]
+      [uiText("受阻"),tasks.filter(t=>t.state==="blocked").length],
+      [uiText("其他未完成"),tasks.filter(t=>!["blocked","done"].includes(t.state)).length],
+      [uiText("已完成"),tasks.filter(t=>t.state==="done").length]
     ];
     const bar=box("workTrack"),legend=box("workLegend");
     counts.forEach(([name,n],i)=>{
@@ -242,17 +243,17 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
       legend.append(box("workColor"+i,span(name),el("b","",String(n))));
     });
     bar.setAttribute("aria-hidden","true");
-    const summary=box("workBreakdown",box("workTotal",el("strong","",String(tasks.length)),text("张工单")),bar,legend);
+    const summary=box("workBreakdown",box("workTotal",el("strong","",String(tasks.length)),text(uiText("张工单"))),bar,legend);
     const recent=box("workRecent");
     const ordered=[...tasks].sort((a,b)=>(Date.parse(b.time)||0)-(Date.parse(a.time)||0));
     for(const t of ordered.slice(0,3)){
-      const item=page([text(ui.status[t.state]||"状态未知","workState "+t.state),
-        el("strong","",t.title),text(Number.isFinite(Date.parse(t.time))?ui.date(t.time).slice(0,-3):"时间未知"),text("r"+t.rev)],url("work")+"&task="+encodeURIComponent(t.id)+"&rev="+t.rev);
+      const item=page([text(ui.status[t.state]||uiText("状态未知"),"workState "+t.state),
+        el("strong","",t.title),text(Number.isFinite(Date.parse(t.time))?ui.date(t.time).slice(0,-3):uiText("时间未知")),text("r"+t.rev)],url("work")+"&task="+encodeURIComponent(t.id)+"&rev="+t.rev);
       item.className="workRecentItem";
-      item.title=t.title+" · 查看修订 r"+t.rev;
+      item.title=t.title+uiText(" · 查看修订 r")+t.rev;
       recent.append(item);
     }
-    recent.setAttribute("aria-label","最近更新的工单");
+    recent.setAttribute("aria-label",uiText("最近更新的工单"));
     card.append(box("workSnapshot",summary,recent));
     return card;
   }
@@ -309,46 +310,46 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
         .map(g=>({...g,members:g.members.filter(r=>r.agent==="codex")}));
     }
     const grid=box("coGrid"+(zoom?" isZoom":""));
-    const reset=button("重置",()=>update(Object.fromEntries(keys.filter(k=>k!=="zoom").map(k=>[k,null]))),"aText");
-    const filters=box("coBar",select("客户端",[["","全部客户端"],...[...new Map(rows.map(r=>[r.agent,client(r)]))]],agent,v=>update({client:v,branch:null,event:null,detail:null,period:null})),
-      select("协作分支",[["","全项目 · 所有分支"],...all.map(g=>[g.root.session,g.root.name])],selected?.root.session||"",v=>update({branch:v,event:null,detail:null,period:null})),
-      text(current.length+" 条记录 · "+new Set(current.map(r=>r.agent)).size+" 个客户端"),
-      partial?button((timed?"联动中":"仅时间线")+" · "+formatMoment(bounds.lo).slice(0,11)+" — "+formatMoment(bounds.hi).slice(0,11)+" ×",()=>update({lo:null,hi:null,period:null}),"coWindow"):null,
+    const reset=button(uiText("重置"),()=>update(Object.fromEntries(keys.filter(k=>k!=="zoom").map(k=>[k,null]))),"aText");
+    const filters=box("coBar",select(uiText("客户端"),[["",uiText("全部客户端")],...[...new Map(rows.map(r=>[r.agent,client(r)]))]],agent,v=>update({client:v,branch:null,event:null,detail:null,period:null})),
+      select(uiText("协作分支"),[["",uiText("全项目 · 所有分支")],...all.map(g=>[g.root.session,g.root.name])],selected?.root.session||"",v=>update({branch:v,event:null,detail:null,period:null})),
+      text(uiCount(current.length," 条记录","record")+" · "+uiCount(new Set(current.map(r=>r.agent)).size," 个客户端","client")),
+      partial?button((timed?uiText("联动中"):uiText("仅时间线"))+" · "+formatMoment(bounds.lo).slice(0,11)+" — "+formatMoment(bounds.hi).slice(0,11)+" ×",()=>update({lo:null,hi:null,period:null}),"coWindow"):null,
       keys.some(k=>k!=="zoom"&&q.has(k))?reset:null,tools);
     const prevTop=board.querySelector(".sessionTracks")?.scrollTop;
     const mapTop=board.querySelector(".coMap")?.scrollTop;
     const before=board.querySelector(".co-time")?.getBoundingClientRect().top;
     board.replaceChildren(filters,grid);
     if(q.has("branch")&&!selected||q.has("client")&&!agent){
-      filters.after(note("所选来源已不在当前范围，现展示可用分支。"));
+      filters.after(note(uiText("所选来源已不在当前范围，现展示可用分支。")));
     }
     function panel(key,...controls){
       if(zoom&&key!==zoom)return;
-      const expand=button(zoom?"返回协作分析":el("i","coCorners"),()=>{
+      const expand=button(zoom?uiText("返回协作分析"):el("i","coCorners"),()=>{
         if(!zoom)beforeZoom=window.scrollY;
         update({zoom:zoom?null:key});
         window.scrollTo(0,zoom?beforeZoom:Math.max(0,window.scrollY+board.getBoundingClientRect().top-16));
         board.querySelector(".co-"+key+" .coExpand")?.focus({preventScroll:true});
       },"coExpand");
-      expand.title=zoom?"返回协作分析":"放大"+titles[key];expand.setAttribute("aria-label",expand.title);
+      expand.title=zoom?uiText("返回协作分析"):uiText("放大")+titles[key];expand.setAttribute("aria-label",expand.title);
       const body=box("coBody");
       const section=el("section","coPanel co-"+key,box("coHead",text("0"+(Object.keys(titles).indexOf(key)+1),"coNo"),el("h2","",titles[key]),controls,expand),body);
       section.setAttribute("aria-label",titles[key]);grid.append(section);return body;
     }
     const tree=q.get("shape")==="tree";
-    const graph=panel("structure",box("coSwitch",...[["关系图",false],["委派树",true]].map(([label,on])=>button(label,()=>update({shape:on?"tree":null}),"coMode",tree===on))));
+    const graph=panel("structure",box("coSwitch",...[[uiText("关系图"),false],[uiText("委派树"),true]].map(([label,on])=>button(label,()=>update({shape:on?"tree":null}),"coMode",tree===on))));
     if(graph)structure(graph,relevant,tree,zoom,selected,timed);
-    const metrics={delegates:"子 Agent",direct:"直接委派",outside:"跨目录",calls:"工具调用",wait:"等待秒数"};
+    const metrics={delegates:uiText("子 Agent"),direct:uiText("直接委派"),outside:uiText("跨目录"),calls:uiText("工具调用"),wait:uiText("等待秒数")};
     const metric=Object.hasOwn(metrics,q.get("measure"))?q.get("measure"):"delegates";
-    const rank=panel("rank",select("分布指标",Object.entries(metrics),metric,v=>update({measure:v})));
+    const rank=panel("rank",select(uiText("分布指标"),Object.entries(metrics),metric,v=>update({measure:v})));
     if(rank&&!waiting&&["calls","wait"].includes(metric))rank.append(pending());
     else if(rank)ranking(rank,codexBranches(),metric,visible,timed,zoom,selected);
-    const mix=panel("mix",select("构成维度",[["model","模型"],["role","会话类型"]],q.get("mix")||"model",v=>update({mix:v})));
+    const mix=panel("mix",select(uiText("构成维度"),[["model",uiText("模型")],["role",uiText("会话类型")]],q.get("mix")||"model",v=>update({mix:v})));
     if(mix)composition(mix,current,zoom);
-    const time=panel("time",button("联动其他面板",()=>update({follow:follow?0:null,period:null}),"coToggle",follow));
+    const time=panel("time",button(uiText("联动其他面板"),()=>update({follow:follow?0:null,period:null}),"coToggle",follow));
     if(time&&!waiting)time.append(pending());
     else if(time)timeline(time,source,bounds,ids);
-    const trend=panel("trend",select("趋势分组",[["roles","客户端与类型"],["models","创建会话的模型"]],q.get("trendBy")||"roles",v=>update({trendBy:v})),button("对比前期",()=>update({compare:q.has("compare")?null:1,period:null}),"coToggle",q.has("compare")));
+    const trend=panel("trend",select(uiText("趋势分组"),[["roles",uiText("客户端与类型")],["models",uiText("创建会话的模型")]],q.get("trendBy")||"roles",v=>update({trendBy:v})),button(uiText("对比前期"),()=>update({compare:q.has("compare")?null:1,period:null}),"coToggle",q.has("compare")));
     if(trend)evolution(trend,scoped,range);
     if(!zoom){
       if(optional?.visible)grid.append(workPanel());
@@ -373,16 +374,16 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
     for(const g of groups)for(const r of g.shown)agents.set(r.agent,client(r));
     const legend=[...agents].map(([agent,name])=>{
       const swatch=el("i","coAgentKey");swatch.dataset.agent=agent;
-      return el("span","coAgentLegend",swatch,name+({codex:" 委派",dsh:" 关联"}[agent]||""));
+      return el("span","coAgentLegend",swatch,name+({codex:uiText(" 委派"),dsh:uiText(" 关联")}[agent]||""));
     });
-    const priceKey=box("coPriceKey",text("相对价格"),tiers.map(t=>el("span","",tierMark(el,t),t.label)));
+    const priceKey=box("coPriceKey",text(uiText("相对价格")),tiers.map(t=>el("span","",tierMark(el,t),t.label)));
     if(groups.some(g=>g.shown.some(r=>modelTier(r)===unassigned))){
-      priceKey.append(el("span","",tierMark(el,unassigned),"未定档"));
+      priceKey.append(el("span","",tierMark(el,unassigned),uiText("未定档")));
     }
-    priceKey.title="项目自定档位 · 每个图形表示一个子对话，面积不等于实际费用";
-    body.append(box("coKey",text(linked.length+" 个分支 · "+linkedCount+" 条下级记录"),
-      deep&&!tree?text("虚线框为间接下级"):null,mixed?text("含跨客户端关系"):null,legend,priceKey),map);
-    if(!groups.length)map.append(note("当前范围没有可见的会话记录。"));
+    priceKey.title=uiText("项目自定档位 · 每个图形表示一个子对话，面积不等于实际费用");
+    body.append(box("coKey",text(uiCount(linked.length," 个分支","branch","branches")+" · "+uiCount(linkedCount," 条下级记录","child record")),
+      deep&&!tree?text(uiText("虚线框为间接下级")):null,mixed?text(uiText("含跨客户端关系")):null,legend,priceKey),map);
+    if(!groups.length)map.append(note(uiText("当前范围没有可见的会话记录。")));
     const node=(r,compact=false)=>{
       const b=detail(r);
       b.dataset.agent=r.agent;
@@ -396,8 +397,8 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
       const {title,model,number}=sessionIdentity(el,root,sub.length);
       const head=button([box("coRootText",title,model),number],()=>branch(root.session),"coRoot",!!selected);
       head.dataset.agent=root.agent;
-      head.title=(selected?"返回全项目":"联动此分支")+" · "+root.name+" · "+identity(root)+" · "+tierText(root);
-      head.setAttribute("aria-label",head.title+" · "+sub.length+" 条下级记录");
+      head.title=(selected?uiText("返回全项目"):uiText("联动此分支"))+" · "+root.name+" · "+identity(root)+" · "+tierText(root);
+      head.setAttribute("aria-label",head.title+" · "+uiCount(sub.length," 条下级记录","child record"));
       const lane=box("coLane");
       if(tree){
         const paths=new Map(members.map(r=>[r.session,r]));
@@ -406,7 +407,7 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
           let parent=r.parent,depth=0;
           while(paths.has(parent)&&depth<12){depth++;parent=paths.get(parent).parent;}
           n.style.paddingLeft=12*Math.max(1,depth)+"px";
-          n.append(text(identity(r)+" · 上级 "+(paths.get(r.parent)?.name||"未知")));
+          n.append(text(identity(r)+uiText(" · 上级 ")+(paths.get(r.parent)?.name||uiText("未知"))));
           lane.append(n);
         }
       }else{
@@ -419,12 +420,12 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
           run.dataset.agent=first.agent;
           matchModel(run,first);
           run.setAttribute("role","group");
-          run.setAttribute("aria-label",identity(first)+" · "+tierText(first)+" · "+records.length+" 条");
+          run.setAttribute("aria-label",identity(first)+" · "+tierText(first)+" · "+records.length+uiText(" 条"));
           for(const r of records){
             const n=node(r,compact);
             if(r.parent!==root.session){
               n.classList.add("indirect");
-              n.title+=" · 间接下级";
+              n.title+=uiText(" · 间接下级");
               n.setAttribute("aria-label",n.title);
             }
             marks.append(n);
@@ -432,17 +433,17 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
           lane.append(run);
         }
       }
-      if(!sub.length)lane.append(text("选区内无下级活动"));
+      if(!sub.length)lane.append(text(uiText("选区内无下级活动")));
       map.append(box(!tree&&lane.childElementCount>1?"coBranch multi":"coBranch",head,lane));
     }
     if(lone.length){
-      const list=el("details","coLone",el("summary","",lone.length+" 条未见分支的记录"),box("coSolo",lone.map(g=>{const n=node(g.root);n.append(text(identity(g.root)));return n;})));
+      const list=el("details","coLone",el("summary","",uiCount(lone.length," 条未见分支的记录","record without a visible branch","records without a visible branch")),box("coSolo",lone.map(g=>{const n=node(g.root);n.append(text(identity(g.root)));return n;})));
       list.open=!linked.length||!!selected||!!zoom||lone.some(g=>g.root.session===q.get("detail"));map.append(list);
     }
     const r=index.get(q.get("detail"));
     if(r&&groups.some(g=>g.shown.includes(r)))body.append(inspect(r));
-    else if(selected)body.append(box("coEvidence",el("strong","",selected.root.name),box("coActions",button("取消联动",()=>branch(selected.root.session),"aText"),evidence(selected.root))));
-    body.append(box("coFoot",text(timed?"仅统计窗内有记录的会话，保留分支名定位":tree||zoom||selected?"选择对话可深入观察 · 点分支联动":"每个图形代表一个子对话 · 点分支查看名称")));
+    else if(selected)body.append(box("coEvidence",el("strong","",selected.root.name),box("coActions",button(uiText("取消联动"),()=>branch(selected.root.session),"aText"),evidence(selected.root))));
+    body.append(box("coFoot",text(timed?uiText("仅统计窗内有记录的会话，保留分支名定位"):tree||zoom||selected?uiText("选择对话可深入观察 · 点分支联动"):uiText("每个图形代表一个子对话 · 点分支查看名称"))));
   }
 
   function ranking(body,scope,metric,visible,timed,zoom,selected){
@@ -477,28 +478,28 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
     if(metric==="wait"){
       const intervals=[...waits.values()].flat().filter(r=>r.start&&r.end);
       const measured=waitCoverage(intervals,timed?+q.get("lo"):-Infinity,timed?+q.get("hi"):Infinity);
-      const seconds=n=>(n/1000).toLocaleString("zh-CN",{maximumFractionDigits:2})+" 秒";
+      const seconds=n=>(n/1000).toLocaleString("zh-CN",{maximumFractionDigits:2})+uiText(" 秒");
       if(measured.union>0){
         const bar=box("coOverlap"),fill=el("i");
         fill.style.width=100*measured.overlap/measured.union+"%";bar.append(fill);
-        body.append(box("coWaitSummary",box("coFoot",text("等待覆盖 "+seconds(measured.union)),text("多会话同时等待 "+seconds(measured.overlap))),
-          bar,note("按时间去重 · 最多 "+measured.peak+" 条会话同时等待。下方按分支独立计时，不能据此推断哪条会话造成阻塞。")));
+        body.append(box("coWaitSummary",box("coFoot",text(uiText("等待覆盖 ")+seconds(measured.union)),text(uiText("多会话同时等待 ")+seconds(measured.overlap))),
+          bar,note(uiText("按时间去重 · 最多 ")+measured.peak+uiText(" 条会话同时等待。下方按分支独立计时，不能据此推断哪条会话造成阻塞。"))));
       }
     }
-    if(!list.children.length)list.append(note(values.length?"所选范围内未观测到该指标。":"此指标只覆盖 Codex 分支。"));
-    body.append(list,box("coFoot",text("Codex · "+(metric==="calls"?"全时段 · "+missingCalls+" 条未提供调用量":metric==="wait"?"每分支等待去重":timed?"窗内新增委派":values.filter(r=>r.value).length+" / "+values.length+" 个主对话有记录")),
-      page("委派明细",url("distribution")+"&rank=count")));
+    if(!list.children.length)list.append(note(values.length?uiText("所选范围内未观测到该指标。"):uiText("此指标只覆盖 Codex 分支。")));
+    body.append(list,box("coFoot",text("Codex · "+(metric==="calls"?uiText("全时段 · ")+missingCalls+uiText(" 条未提供调用量"):metric==="wait"?uiText("每分支等待去重"):timed?uiText("窗内新增委派"):values.filter(r=>r.value).length+" / "+values.length+uiText(" 个主对话有记录"))),
+      page(uiText("委派明细"),url("distribution")+"&rank=count")));
   }
   function composition(body,current,zoom){
     const buckets=new Map(),clients=new Map();
     for(const r of current){
-      const name=q.get("mix")==="role"?r.parent?r.agent==="codex"?"委派子 Agent":"关联会话":r.kind==="session"?"主对话":"上级未知":r.model||"型号未知";
+      const name=q.get("mix")==="role"?r.parent?r.agent==="codex"?uiText("委派子 Agent"):uiText("关联会话"):r.kind==="session"?uiText("主对话"):uiText("上级未知"):r.model||uiText("型号未知");
       const key=r.agent+" / "+name;
       if(!buckets.has(key))buckets.set(key,{name,agent:r.agent,count:0});
       buckets.get(key).count++;
       clients.set(r.agent,(clients.get(r.agent)||0)+1);
     }
-    if(!current.length){body.append(note("当前范围没有可统计的会话。"));return;}
+    if(!current.length){body.append(note(uiText("当前范围没有可统计的会话。")));return;}
     const strip=box("coStrip"),labels=box("coClients");
     for(const [agent,n] of clients){
       const piece=el("i",agent);piece.style.flex=n;strip.append(piece);
@@ -512,23 +513,23 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
       if(q.get("mix")!=="role")nameTag.prepend(symbol({agent,model:name}));
       const row=box("coModel",nameTag,box("coMeter",fill),el("b","",String(count)),zoom?text(client({agent})+" · "+(100*count/current.length).toFixed(1)+"%"):null);
       if(q.get("mix")!=="role")matchModel(row,{agent,model:name});
-      row.title=client({agent})+" · "+name+" · "+count+" 条记录"+(q.get("mix")==="role"?"":" · "+tierText({model:name}));
+      row.title=client({agent})+" · "+name+" · "+count+uiText(" 条记录")+(q.get("mix")==="role"?"":" · "+tierText({model:name}));
       row.setAttribute("aria-label",row.title);list.append(row);
     }
     body.append(labels,strip,list);
   }
 
   function timeline(body,source,bounds,ids){
-    if(!bounds){body.append(note("当前范围缺少可定位的时间记录。"));return;}
+    if(!bounds){body.append(note(uiText("当前范围缺少可定位的时间记录。")));return;}
     const enabled=new Set((q.get("layers")||"").split(",").filter(k=>kinds.includes(k)));
     if(!enabled.size)for(const k of kinds)if(k!=="跨度")enabled.add(k);
     const layers=box("coLayers",kinds.map(k=>{
-      const b=button(k,()=>{
+      const b=button(uiText(k),()=>{
         if(enabled.has(k))enabled.delete(k);else enabled.add(k);
         update({layers:[...enabled].join(","),event:null});
       },"coLayer kind"+k,enabled.has(k));
       b.disabled=enabled.size===1&&enabled.has(k);
-      if(k==="跨度")b.title="创建到最近更新，包含空闲时间";
+      if(k==="跨度")b.title=uiText("创建到最近更新，包含空闲时间");
       return b;
     }));
     const series=source.filter(e=>enabled.has(e.kind));
@@ -536,12 +537,12 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
     const point=series[pos],stage=box("coTimeline"),inspector=box("coProof");
     if(point){
       const r=index.get(point.id);
-      inspector.append(el("strong","",r.name),text(point.kind+" · "+formatMoment(point.time)+(point.end?" → "+formatMoment(point.end):"")),
+      inspector.append(el("strong","",r.name),text(uiText(point.kind)+" · "+formatMoment(point.time)+(point.end?" → "+formatMoment(point.end):"")),
         span(point.title),text(point.proof||""),point.wait?box("waitDetail"):"",evidence(r,"context"),
-        button("取消选择",()=>update({event:null}),"aText"));
+        button(uiText("取消选择"),()=>update({event:null}),"aText"));
     }
     const dates=[...new Set(source.map(e=>clock(e.time)))].reverse();
-    layers.append(select("定位日期",[["","跳至日期"],...dates.map(d=>[d,d])],"",v=>{
+    layers.append(select(uiText("定位日期"),[["",uiText("跳至日期")],...dates.map(d=>[d,d])],"",v=>{
       const t=Date.parse(v+"T00:00:00+08:00");
       if(v)update({lo:t,hi:t+86400000-1,event:null,period:null});
     }));
@@ -561,19 +562,19 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
       if(nearby.size>1){
         const marks=stage.querySelectorAll(".trackDot");
         const options=series.flatMap((e,i)=>nearby.has(marks[i])?
-          [[eventId(e),e.kind+" · "+formatMoment(e.time)+" · "+e.title]]:[]);
-        inspector.prepend(el("label","coNearby","附近记录 "+options.length,
-          select("附近记录",options,eventId(point),event=>update({event},'.coNearby select'))));
+          [[eventId(e),uiText(e.kind)+" · "+formatMoment(e.time)+" · "+e.title]]:[]);
+        inspector.prepend(el("label","coNearby",uiText("附近记录 ")+options.length,
+          select(uiText("附近记录"),options,eventId(point),event=>update({event},'.coNearby select'))));
       }
     }
-    body.append(box("coFoot",text("等待、Skill 与工单仅覆盖 Codex · 跨度含空闲 · 重叠不代表阻塞"),
-      page("生命周期",url("distribution")+"&life=1"),page("创建顺序",url("atlas")+"&mode=events"),
-      page("等待详情",url("atlas")+"&mode=time")));
+    body.append(box("coFoot",text(uiText("等待、Skill 与工单仅覆盖 Codex · 跨度含空闲 · 重叠不代表阻塞")),
+      page(uiText("生命周期"),url("distribution")+"&life=1"),page(uiText("创建顺序"),url("atlas")+"&mode=events"),
+      page(uiText("等待详情"),url("atlas")+"&mode=time")));
   }
   function evolution(body,scoped,range){
     const day=86400000;
     const known=scoped.filter(r=>r.created);
-    if(!known.length){body.append(note("当前范围缺少创建日期。"));return;}
+    if(!known.length){body.append(note(uiText("当前范围缺少创建日期。")));return;}
     const first=known.reduce((n,r)=>Math.min(n,r.created),Infinity);
     const last=known.reduce((n,r)=>Math.max(n,r.created),0);
     const compare=q.has("compare"),byModel=q.get("trendBy")==="models";
@@ -600,12 +601,12 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
     const codexColors=["light-dark(#222823,#edf1fa)","light-dark(#59665b,#9caebf)","light-dark(#929c91,#c4d2e8)","light-dark(#43494c,#76889b)","light-dark(#727a77,#b8c3cd)","light-dark(#b4b9b3,#8f94ac)"];
     const dshColors=["light-dark(#2758ad,#7aa8ff)","light-dark(#82a6df,#427dde)","light-dark(#22437c,#a3cdff)","light-dark(#547fc4,#568ef2)","light-dark(#adc4df,#6499bd)","light-dark(#6788ae,#90b6d6)"];
     const counts=new Map();
-    for(const r of known)counts.set(r.model||"型号未知",(counts.get(r.model||"型号未知")||0)+1);
+    for(const r of known)counts.set(r.model||uiText("型号未知"),(counts.get(r.model||uiText("型号未知"))||0)+1);
     const models=[...counts].sort((a,b)=>b[1]-a[1]).map(([name])=>name);
-    const labels=byModel?(models.length>6?[...models.slice(0,5),"其他模型"]:models):["Codex 主对话","委派","DSH 主对话","关联"];
+    const labels=byModel?(models.length>6?[...models.slice(0,5),uiText("其他模型")]:models):[uiText("Codex 主对话"),uiText("委派"),uiText("DSH 主对话"),uiText("关联")];
     const agents=new Map();
     for(const r of known){
-      const name=r.model||"型号未知";
+      const name=r.model||uiText("型号未知");
       if(!agents.has(name))agents.set(name,r.agent);
       else if(agents.get(name)!==r.agent)agents.set(name,"mixed");
     }
@@ -613,7 +614,7 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
     const colors=byModel?labels.map(name=>agents.get(name)==="codex"?codexColors[ci++]:agents.get(name)==="dsh"?dshColors[di++]:"#ac8261"):["var(--codex)","var(--child)","var(--dsh)","var(--linked)"];
     function category(r){
       if(byModel){
-        const i=models.indexOf(r.model||"型号未知");
+        const i=models.indexOf(r.model||uiText("型号未知"));
         return Math.min(i,5);
       }
       return (r.agent==="codex"?0:2)+(r.parent||r.kind==="linked"?1:0);
@@ -621,9 +622,9 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
     const legend=labels.map((name,i)=>{
       const t=text(name,"coLegend");t.style.setProperty("--hue",colors[i]);return t;
     });
-    if(compare)legend.push(text("前期合计","coLegend"));
+    if(compare)legend.push(text(uiText("前期合计"),"coLegend"));
     plot.classList.toggle("dense",buckets.length>18);
-    body.append(box("coTrendHead",el("strong","",total+" 条新建"),text((unit<day?formatMoment(start).slice(0,11):clock(start))+" — "+(unit<day?formatMoment(end).slice(0,11):clock(end))),compare?text(prior?"前期 "+prior+" 条 · 差值 "+(total>prior?"+":"")+(total-prior):"前期没有可对比的记录"):null,legend),plot);
+    body.append(box("coTrendHead",el("strong","",total+uiText(" 条新建")),text((unit<day?formatMoment(start).slice(0,11):clock(start))+" — "+(unit<day?formatMoment(end).slice(0,11):clock(end))),compare?text(prior?uiText("前期 ")+prior+uiText(" 条 · 差值 ")+(total>prior?"+":"")+(total-prior):uiText("前期没有可对比的记录")):null,legend),plot);
     for(const b of buckets){
       const stack=box("coStack");
       const bars=box("coBars",stack);
@@ -640,14 +641,14 @@ export function collaboration(ui,content,data,rows,waiting,q,tools,optional,load
       }
       const active=period===String(b.time);
       const cell=button([el("strong","",b.rows.length?String(b.rows.length):""),bars,text(label(b.time))],()=>update({period:active?null:b.time}),"coBin",active);
-      cell.title=formatMoment(b.time)+" 至 "+formatMoment(Math.min(b.time+unit-1,end))+" · "+b.rows.length+" 条"+(compare?" · 前期 "+b.prev+" 条":"")+" · "+composition.join(" / ");
+      cell.title=formatMoment(b.time)+uiText(" 至 ")+formatMoment(Math.min(b.time+unit-1,end))+" · "+b.rows.length+uiText(" 条")+(compare?uiText(" · 前期 ")+b.prev+uiText(" 条"):"")+" · "+composition.join(" / ");
       cell.setAttribute("aria-label",cell.title);
       plot.append(cell);
     }
     const chosen=buckets.find(b=>period===String(b.time));
-    if(chosen)body.append(box("coDaily",chosen.rows.length?chosen.rows.map(r=>box("coEvidence",text(client(r)+" · "+(r.model||"型号未知")),span(r.name),evidence(r))):note("该时段没有新建记录。")));
-    body.append(box("coFoot",text("北京时间 · 点击柱查看会话"+(compare?" · 前期 "+formatMoment(start-width).slice(0,11)+" 至 "+formatMoment(start-1).slice(0,11):"")+" · "+(scoped.length-known.length)+" 条缺少创建时间"),
-      page("按日明细",url("distribution")+"&trend=1"),page("时段对比",url("distribution")+"&mode=diff")));
+    if(chosen)body.append(box("coDaily",chosen.rows.length?chosen.rows.map(r=>box("coEvidence",text(client(r)+" · "+(r.model||uiText("型号未知"))),span(r.name),evidence(r))):note(uiText("该时段没有新建记录。"))));
+    body.append(box("coFoot",text(uiText("北京时间 · 点击柱查看会话")+(compare?uiText(" · 前期 ")+formatMoment(start-width).slice(0,11)+uiText(" 至 ")+formatMoment(start-1).slice(0,11):"")+" · "+(scoped.length-known.length)+uiText(" 条缺少创建时间")),
+      page(uiText("按日明细"),url("distribution")+"&trend=1"),page(uiText("时段对比"),url("distribution")+"&mode=diff")));
   }
   if(optional)optional.onchange=()=>draw();
   draw();

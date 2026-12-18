@@ -1,11 +1,12 @@
+import {uiText} from "./locale.js";
 import {waitCoverage} from "./analysis.js";
 
 const clamp=(n,l,h)=>Math.max(l,Math.min(n,h));
 const clock=t=>new Date(t+8*3600000).toISOString().replace("T"," ");
 export const formatMoment=t=>clock(t).slice(5,23);
-const duration=n=>n<1000?n+" ms":n<60000?+(n/1000).toFixed(2)+" 秒":
-  n<3600000?Math.floor(n/60000)+" 分 "+Math.floor(n%60000/1000)+" 秒":
-  Math.floor(n/3600000)+" 小时 "+Math.floor(n%3600000/60000)+" 分";
+const duration=n=>n<1000?n+" ms":n<60000?+(n/1000).toFixed(2)+uiText(" 秒"):
+  n<3600000?Math.floor(n/60000)+uiText(" 分 ")+Math.floor(n%60000/1000)+uiText(" 秒"):
+  Math.floor(n/3600000)+uiText(" 小时 ")+Math.floor(n%3600000/60000)+uiText(" 分");
 export const intersects=(e,{lo,hi})=>!!e&&(e.end>e.time?e.time<hi&&e.end>lo:e.time>=lo&&e.time<=hi);
 
 export function readWindow(series,q){
@@ -36,12 +37,12 @@ export function projectTimeline({el,box,button,note,index,stage,series,pos,windo
     const bar=el("i");
     bar.style.height=100*Math.sqrt(n/peak)+"%";density.append(bar);
   }
-  for(const [target,label] of [[left,"时间范围起点"],[right,"时间范围终点"],[selection,"平移时间范围"]]){
+  for(const [target,label] of [[left,uiText("时间范围起点")],[right,uiText("时间范围终点")],[selection,uiText("平移时间范围")]]){
     target.tabIndex=0;target.setAttribute("role","slider");target.setAttribute("aria-label",label);
-    target.title=label+" · 可用左右方向键微调";
+    target.title=label+uiText(" · 可用左右方向键微调");
   }
   const range=el("strong","tlRange"),scale=small(""),count=small("");
-  const reset=button("全部时间",()=>commit(start,end),null,"tlReset");
+  const reset=button(uiText("全部时间"),()=>commit(start,end),null,"tlReset");
   function zoom(center,width,focus){
     width=clamp(Math.round(width),minimum,span);
     const from=clamp(Math.round(center-width/2),start,end-width);
@@ -49,23 +50,23 @@ export function projectTimeline({el,box,button,note,index,stage,series,pos,windo
   }
   const minus=button("−",()=>zoom((lo+hi)/2,2*(hi-lo),".tlOut"),null,"tlOut");
   const plus=button("＋",()=>zoom((lo+hi)/2,(hi-lo)/2,".tlIn"),null,"tlIn");
-  minus.setAttribute("aria-label","缩小时间线");plus.setAttribute("aria-label","放大时间线");
+  minus.setAttribute("aria-label",uiText("缩小时间线"));plus.setAttribute("aria-label",uiText("放大时间线"));
   const caption=box("tlCaption",range,scale,box("tlZoom",minus,plus,reset));
   const stats=box("tlStats");
-  const legend=box("trackLegend",...["创建","读取","更新","工单","等待","重叠"].map(k=>el("span","kind"+k,k)));
+  const legend=box("trackLegend",...["创建","读取","更新","工单","等待","重叠"].map(k=>el("span","kind"+k,uiText(k))));
   const plot=box("sessionTracks");
-  plot.tabIndex=0;plot.setAttribute("aria-label","活动与等待，左右键逐条查看，Home 与 End 定位首尾");
+  plot.tabIndex=0;plot.setAttribute("aria-label",uiText("活动与等待，左右键逐条查看，Home 与 End 定位首尾"));
   const slot=el("span","tlPosition");
-  const previous=button("上一条",()=>move(-1),null,"tlStep");
-  const next=button("下一条",()=>move(1),null,"tlStep");
+  const previous=button(uiText("上一条"),()=>move(-1),null,"tlStep");
+  const next=button(uiText("下一条"),()=>move(1),null,"tlStep");
   const controls=box("tlSteps",previous,slot,next);
-  stage.append(caption,overview,box("tlEnds",small(clock(start).slice(5,19)),small("拖动两端放大 · 拖动选区平移"),small(clock(end).slice(5,19))),
-    stats,box("tlCaption",layered?small("北京时间 · 逐条核对记录"):legend,controls),plot);
-  if(!layered)stage.append(note("北京时间 · 活动点包含创建、最近更新、每项 Skill 最近读取及最近工单写入。重叠表示至少两个不同会话同时等待。"));
+  stage.append(caption,overview,box("tlEnds",small(clock(start).slice(5,19)),small(uiText("拖动两端放大 · 拖动选区平移")),small(clock(end).slice(5,19))),
+    stats,box("tlCaption",layered?small(uiText("北京时间 · 逐条核对记录")):legend,controls),plot);
+  if(!layered)stage.append(note(uiText("北京时间 · 活动点包含创建、最近更新、每项 Skill 最近读取及最近工单写入。重叠表示至少两个不同会话同时等待。")));
   const missing=waiting?.rows.filter(r=>r.elapsed_ms==null)||[];
   if(waiting){
-    const info=el("details","tlGaps",el("summary","","等待记录 · "+missing.length+" 条未配对或时间异常"),
-      note("采集窗口外 "+(waiting.coverage.dropped??"未知")+" 条 · 不可读 "+(waiting.coverage.unavailable??"未知")+" 个会话。未配对记录不计入时长。"));
+    const info=el("details","tlGaps",el("summary","",uiText("等待记录 · ")+missing.length+uiText(" 条未配对或时间异常")),
+      note(uiText("采集窗口外 ")+(waiting.coverage.dropped??uiText("未知"))+uiText(" 条 · 不可读 ")+(waiting.coverage.unavailable??uiText("未知"))+uiText(" 个会话。未配对记录不计入时长。")));
     for(const w of missing)info.append(note([index.get(w.session)?.name,w.tool,w.status,"L"+(w.start_line??w.end_line??"—")].join(" · ")));
     stage.append(info);
   }
@@ -80,14 +81,14 @@ export function projectTimeline({el,box,button,note,index,stage,series,pos,windo
     const {lane,items}=lanes.get(event.id);
     const dot=button("",()=>pickEvent(i,".sessionTracks"),pos===i,"trackDot kind"+event.kind);
     dot.tabIndex=-1;
-    dot.title=index.get(event.id).name+" · "+formatMoment(event.time)+(event.end?" 至 "+formatMoment(event.end):"")+" · "+event.title;
+    dot.title=index.get(event.id).name+" · "+formatMoment(event.time)+(event.end?uiText(" 至 ")+formatMoment(event.end):"")+" · "+event.title;
     dot.setAttribute("aria-label",dot.title);
     lane.append(dot);items.push(i);marks.push(dot);
   }
   const axis=box("trackAxis"),overlaps=box("trackLane tlOverlapLane");
-  const header=box("tlSticky",box("trackRow trackHeader",count,axis),box("trackRow tlOverlap",small("跨会话重叠"),overlaps));
+  const header=box("tlSticky",box("trackRow trackHeader",count,axis),box("trackRow tlOverlap",small(uiText("跨会话重叠")),overlaps));
   const sorted=[...lanes.values()].sort((a,b)=>b.items.length-a.items.length);
-  const empty=box("aBlank","选区内没有活动或等待记录。可平移选区或恢复全部时间。");
+  const empty=box("aBlank",uiText("选区内没有活动或等待记录。可平移选区或恢复全部时间。"));
   plot.append(header,...sorted.map(r=>r.row),empty);
   const cursor=box("aCursor");
   if(pos>=0)marks[pos].parentElement.append(cursor);
@@ -117,7 +118,7 @@ export function projectTimeline({el,box,button,note,index,stage,series,pos,windo
     }
     const precision=width<10000?23:19;
     range.textContent=clock(lo).slice(5,precision)+"   —   "+clock(hi).slice(5,precision);
-    scale.textContent=width===span?"全时段":duration(width)+" · "+(span/width).toLocaleString("zh-CN",{maximumFractionDigits:1})+"×";
+    scale.textContent=width===span?uiText("全时段"):duration(width)+" · "+(span/width).toLocaleString("zh-CN",{maximumFractionDigits:1})+"×";
     reset.disabled=minus.disabled=width===span;
     plus.disabled=width<=minimum;
     selection.classList.toggle("narrow",width<span/45);
@@ -148,19 +149,19 @@ export function projectTimeline({el,box,button,note,index,stage,series,pos,windo
       row.hidden=!occupied.has(id);
       if(!row.hidden)sources++;
     }
-    count.textContent=sources+" 个会话";
+    count.textContent=sources+uiText(" 个会话");
     const at=visible.indexOf(pos);
     cursor.hidden=at<0;empty.hidden=visible.length>0;
     previous.disabled=!visible.length||at===0;next.disabled=!visible.length||at===visible.length-1;
-    slot.textContent=at<0?visible.length+" 条":(at+1)+" / "+visible.length;
+    slot.textContent=at<0?visible.length+uiText(" 条"):(at+1)+" / "+visible.length;
     const {union,overlap,perRow,segments,peak}=waitCoverage(waits,lo,hi);
     const metric=(key,v)=>box("tlMetric",small(key),el("strong","",String(v)));
-    stats.replaceChildren(metric("活动点",visible.length-waits.length-spans),metric("等待区间",waits.length),
-      metric("等待去重时长",duration(union)),metric("跨会话重叠",duration(overlap)));
+    stats.replaceChildren(metric(uiText("活动点"),visible.length-waits.length-spans),metric(uiText("等待区间"),waits.length),
+      metric(uiText("等待去重时长"),duration(union)),metric(uiText("跨会话重叠"),duration(overlap)));
     if(layered){
-      if(waiting)stats.append(metric("同时等待峰值",peak+" 个会话"));
+      if(waiting)stats.append(metric(uiText("同时等待峰值"),peak+uiText(" 个会话")));
       else{
-        stats.replaceChildren(metric("活动点",visible.length-spans),small("等待未展示或未提供"));
+        stats.replaceChildren(metric(uiText("活动点"),visible.length-spans),small(uiText("等待未展示或未提供")));
         overlaps.parentNode.hidden=true;
       }
     }
@@ -168,11 +169,11 @@ export function projectTimeline({el,box,button,note,index,stage,series,pos,windo
     for(const s of segments){
       const band=el("i","kind重叠");
       band.style.left=x(s.start)+"%";band.style.width=(x(s.end)-x(s.start))+"%";
-      band.title=formatMoment(s.start)+" 至 "+formatMoment(s.end)+" · "+duration(s.end-s.start);overlaps.append(band);
+      band.title=formatMoment(s.start)+uiText(" 至 ")+formatMoment(s.end)+" · "+duration(s.end-s.start);overlaps.append(band);
     }
     const chosen=series[pos];
     const detail=inspector.querySelector(".waitDetail");
-    if(detail&&chosen?.wait)detail.textContent=at<0?"位于选区外":"窗内等待 "+duration(Math.min(hi,chosen.end)-Math.max(lo,chosen.time))+" · 与其他会话重叠 "+duration(perRow.get(chosen.wait)||0);
+    if(detail&&chosen?.wait)detail.textContent=at<0?uiText("位于选区外"):uiText("窗内等待 ")+duration(Math.min(hi,chosen.end)-Math.max(lo,chosen.time))+uiText(" · 与其他会话重叠 ")+duration(perRow.get(chosen.wait)||0);
   }
   function commit(a,b,focus){
     const clear=pos>=0&&!intersects(series[pos],{lo:a,hi:b});
@@ -181,7 +182,7 @@ export function projectTimeline({el,box,button,note,index,stage,series,pos,windo
   }
   if(series[pos]?.wait){
     const e=series[pos];
-    const inspect=button("放大到这段等待",()=>zoom((e.time+e.end)/2,Math.max(1000,(e.end-e.time)*1.5),".sessionTracks"),null,"aText");
+    const inspect=button(uiText("放大到这段等待"),()=>zoom((e.time+e.end)/2,Math.max(1000,(e.end-e.time)*1.5),".sessionTracks"),null,"aText");
     inspector.querySelector(".waitDetail")?.after(inspect);
   }
   let drag,frame;

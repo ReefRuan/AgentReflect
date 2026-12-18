@@ -1,18 +1,19 @@
+import {uiText} from "./locale.js";
 // Project display preferences, not a price feed. Only assign known models.
 export const tiers=[
-  {label:"高",shape:"square",models:["gpt-6.3-astra"]},
-  {label:"中",shape:"cut",models:["gpt-6.2-sol"]},
-  {label:"低",shape:"triangle",models:["gpt-6-luna","deepseek-v4.1-flash-1017","deepseek-flash"]}
+  {label:uiText("高"),shape:"square",models:["gpt-6.3-astra"]},
+  {label:uiText("中"),shape:"cut",models:["gpt-6.2-sol"]},
+  {label:uiText("低"),shape:"triangle",models:["gpt-6-luna","deepseek-v4.1-flash-1017","deepseek-flash"]}
 ];
-export const unassigned={label:"未定档",shape:"outline-triangle"};
-export const modelName=r=>r.model?.trim()||"模型未知";
+export const unassigned={label:uiText("未定档"),shape:"outline-triangle"};
+export const modelName=r=>r.model?.trim()||uiText("模型未知");
 export function modelTier(r){
   const id=modelName(r).toLowerCase();
   return tiers.find(t=>t.models.includes(id))||unassigned;
 }
 export function tierText(r){
   const tier=modelTier(r);
-  return tier===unassigned?"价格未定档":"相对价格 · "+tier.label;
+  return tier===unassigned?uiText("价格未定档"):uiText("相对价格 · ")+tier.label;
 }
 export function tierMark(el,tier,agent){
   const mark=el("i","coSymbol");
@@ -41,7 +42,7 @@ export function sessionIdentity(el,record,count){
     el("span","",client+" · "+modelName(record)));
   model.title=client+" · "+modelName(record)+" · "+tierText(record);
   const number=el("b","",String(count));
-  number.title=count+" 条下级记录（含间接下级）";
+  number.title=count+uiText(" 条下级记录（含间接下级）");
   number.setAttribute("aria-label",number.title);
   return {title,model,number};
 }

@@ -1,3 +1,4 @@
+import {uiText} from "./locale.js";
 import {historyClients} from "./client-names.js";
 import {bindDatasets} from "./board-datasets.js";
 import {inputs} from "./board-data.js";
@@ -42,50 +43,50 @@ export function projectUsage(ui,{picker,projects,directoryRead,selection,filters
   const {h,box,button,link,label,board,projectURL,sessionURL}=ui;
   const {agent,range}=filters;
   const frame=directoryRead?.frames.project_usage;
-  const title="项目用量";
+  const title=uiText("项目用量");
   const heading=box("utilities",h("h3","",title));
-  const panel=h("section","projectShelf",box("line",heading,box("utilities",picker,link("项目目录",board("projects")))));
+  const panel=h("section","projectShelf",box("line",heading,box("utilities",picker,link(uiText("项目目录"),board("projects")))));
   const where={...range,...(agent?{agent}:{})};
-  const note="按创建日筛选，累计整段会话的已记录 Token。Codex 统计未归档会话，DSH 按项目工作目录匹配。";
+  const note=uiText("按创建日筛选，累计整段会话的已记录 Token。Codex 统计未归档会话，DSH 按项目工作目录匹配。");
   const read=(scope={})=>({title,tables:frame?inputs(directoryRead,["project_usage"],{},{project_usage:{...where,...scope}}):[],
-    note:frame?note:"当前服务未提供项目用量数据。"});
+    note:frame?note:uiText("当前服务未提供项目用量数据。")});
   const result={panel,read};
   if(historyClients[agent]){
-    panel.append(label(historyClients[agent]+" 暂仅提供本机会话汇总，未接入项目用量。"));
+    panel.append(label(historyClients[agent]+uiText(" 暂仅提供本机会话汇总，未接入项目用量。")));
     return result;
   }
   if(agent==="cursor"){
-    panel.append(label("Cursor 暂无可靠的项目归属。切换 Agent 可查看其他来源。"));
+    panel.append(label(uiText("Cursor 暂无可靠的项目归属。切换 Agent 可查看其他来源。")));
     return result;
   }
   if(!frame){
-    panel.append(box("line usageEmpty",label(directoryRead?"当前服务未提供项目用量，请更新本机服务。":"项目目录暂不可用。"),button("重新读取",retry)));
+    panel.append(box("line usageEmpty",label(directoryRead?uiText("当前服务未提供项目用量，请更新本机服务。"):uiText("项目目录暂不可用。")),button(uiText("重新读取"),retry)));
     return result;
   }
   const {items,total,undated}=summarizeProjects(projects,frame.rows,filters);
   const dsh=agent==="codex"?null:frame.coverage?.dsh;
   if(agent==="dsh"&&(dsh==="loading"||dsh==="missing")&&!items.length){
-    panel.append(box("line usageEmpty",label(dsh==="loading"?"正在建立 DSH 项目索引。":"DSH 项目数据暂不可用。"),button("重新读取",retry)));
+    panel.append(box("line usageEmpty",label(dsh==="loading"?uiText("正在建立 DSH 项目索引。"):uiText("DSH 项目数据暂不可用。")),button(uiText("重新读取"),retry)));
     return result;
   }
-  const status={missing:"DSH 未接入",loading:"DSH 索引生成中",partial:"DSH 仅有部分记录"}[dsh];
-  const warnings=[status,!agent?"Cursor 暂无项目归属":null,
-    frame.coverage?.missing_projects?fmt(frame.coverage.missing_projects)+" 个目录不可用":null,
-    undated?fmt(undated)+" 条缺少创建日期":null].filter(Boolean);
-  const summary=label(fmt(items.length)+" 个项目 · "+fmt(total.sessions)+" 条会话"+(total.tokens==null?"":" · 已记录 "+short(total.tokens)+" Token"));
-  summary.title=fmt(total.known)+" / "+fmt(total.sessions)+" 条会话有 Token 记录"+(total.tokens==null?"":" · "+fmt(total.tokens)+" Token");
+  const status={missing:uiText("DSH 未接入"),loading:uiText("DSH 索引生成中"),partial:uiText("DSH 仅有部分记录")}[dsh];
+  const warnings=[status,!agent?uiText("Cursor 暂无项目归属"):null,
+    frame.coverage?.missing_projects?fmt(frame.coverage.missing_projects)+uiText(" 个目录不可用"):null,
+    undated?fmt(undated)+uiText(" 条缺少创建日期"):null].filter(Boolean);
+  const summary=label(fmt(items.length)+uiText(" 个项目 · ")+fmt(total.sessions)+uiText(" 条会话")+(total.tokens==null?"":uiText(" · 已记录 ")+short(total.tokens)+" Token"));
+  summary.title=fmt(total.known)+" / "+fmt(total.sessions)+uiText(" 条会话有 Token 记录")+(total.tokens==null?"":" · "+fmt(total.tokens)+" Token");
   heading.append(summary);
   if(!items.length){
-    panel.append(box("line usageEmpty",label(["当前范围内没有可归属到项目的会话",...warnings].join(" · ")),
-      dsh==="loading"?button("重新读取",retry):null));
+    panel.append(box("line usageEmpty",label([uiText("当前范围内没有可归属到项目的会话"),...warnings].join(" · ")),
+      dsh==="loading"?button(uiText("重新读取"),retry):null));
     return result;
   }
   const max=items.reduce((v,item)=>Math.max(v,item.tokens??0),0);
   const head=h("tr"),body=h("tbody");
   const table=h("table","usageTable",h("thead","",head),body);
-  table.setAttribute("aria-label","按项目比较 Token 与会话数量");
-  const columns=[["name","项目"],["tokens","已记录 Token"],["share","占比"],["sessions","Agent · 会话数"],
-    ["main","主会话"],["children","子 Agent"],["coverage","有 Token 记录"]];
+  table.setAttribute("aria-label",uiText("按项目比较 Token 与会话数量"));
+  const columns=[["name",uiText("项目")],["tokens",uiText("已记录 Token")],["share",uiText("占比")],["sessions",uiText("Agent · 会话数")],
+    ["main",uiText("主会话")],["children",uiText("子 Agent")],["coverage",uiText("有 Token 记录")]];
   const buttons=new Map();
   if(!columns.some(([key])=>key===state.sort&&key!=="share")){
     state.sort="tokens";state.desc=true;
@@ -93,7 +94,7 @@ export function projectUsage(ui,{picker,projects,directoryRead,selection,filters
   for(const [key,text] of columns){
     const cell=h("th","",text);
     cell.scope="col";
-    if(key==="share")cell.title="当前项目占筛选范围内所有项目已记录 Token 的比例";
+    if(key==="share")cell.title=uiText("当前项目占筛选范围内所有项目已记录 Token 的比例");
     else{
       const trigger=button(text,()=>{
         state.desc=state.sort===key?!state.desc:key!=="name";
@@ -101,7 +102,7 @@ export function projectUsage(ui,{picker,projects,directoryRead,selection,filters
         paint();
       },"usageSort");
       trigger.dataset.sort=key;
-      if(key==="coverage")trigger.title="有 Token 记录的会话数 / 会话总数，按比例排序";
+      if(key==="coverage")trigger.title=uiText("有 Token 记录的会话数 / 会话总数，按比例排序");
       cell.replaceChildren(trigger);
       buttons.set(key,cell);
     }
@@ -112,22 +113,22 @@ export function projectUsage(ui,{picker,projects,directoryRead,selection,filters
     paint();
     if(!state.all)panel.scrollIntoView({block:"nearest"});
   },"usageMore");
-  const foot=box("usageFoot",label([agent==="codex"?"Codex 未归档":agent==="dsh"?"按工作目录匹配":"Codex 未归档 · DSH 按工作目录匹配",
-    range?"按创建日筛选，累计整段会话用量":null,...warnings].filter(Boolean).join(" · ")),dsh==="loading"?button("重新读取",retry):null,more);
+  const foot=box("usageFoot",label([agent==="codex"?uiText("Codex 未归档"):agent==="dsh"?uiText("按工作目录匹配"):uiText("Codex 未归档 · DSH 按工作目录匹配"),
+    range?uiText("按创建日筛选，累计整段会话用量"):null,...warnings].filter(Boolean).join(" · ")),dsh==="loading"?button(uiText("重新读取"),retry):null,more);
   const limit=6;
   const expanded=new Set(state.expanded||[]);
   function cells(item,meter,agents){
     const share=total.tokens&&item.tokens!=null?percent(item.tokens/total.tokens):"—";
     const coverage=h("td","usageKnown",fmt(item.known),h("span",""," / "+fmt(item.sessions)));
-    coverage.title=fmt(item.sessions)+" 条会话中，"+fmt(item.known)+" 条有 Token 记录";
+    coverage.title=fmt(item.sessions)+uiText(" 条会话中，")+fmt(item.known)+uiText(" 条有 Token 记录");
     return [h("td","",meter),h("td","",share),h("td","",agents),h("td","",fmt(item.main)),h("td","",fmt(item.children)),coverage];
   }
   function detailRows(item,agents){
     return agents.map(([id,counts])=>{
       const name=h("th","usageClientName",clients[id]||id);
       name.scope="row";name.dataset.client=id;
-      const tokens=counts.tokens==null?"未提供":fmt(counts.tokens);
-      const row=h("tr","usageDetail",name,cells(counts,tokens,fmt(counts.sessions)+" 条会话"));
+      const tokens=counts.tokens==null?uiText("未提供"):fmt(counts.tokens);
+      const row=h("tr","usageDetail",name,cells(counts,tokens,fmt(counts.sessions)+uiText(" 条会话")));
       bindDatasets(row,()=>read({project:item.id,agent:id}));
       return row;
     });
@@ -157,7 +158,7 @@ export function projectUsage(ui,{picker,projects,directoryRead,selection,filters
       function toggle(){
         const open=expanded.has(item.id);
         split.setAttribute("aria-expanded",String(open));
-        split.setAttribute("aria-label",(open?"收起":"展开")+item.name+" 的 Agent 用量明细，共 "+fmt(item.sessions)+" 条会话");
+        split.setAttribute("aria-label",(open?uiText("收起"):uiText("展开"))+item.name+uiText(" 的 Agent 用量明细，共 ")+fmt(item.sessions)+uiText(" 条会话"));
         if(open)row.after(...details);
         else for(const detail of details)detail.remove();
       }
@@ -165,8 +166,8 @@ export function projectUsage(ui,{picker,projects,directoryRead,selection,filters
         const label=clients[id]||id;
         const chip=h("span","usageClient",label," ",h("b","",fmt(counts.sessions)));
         chip.dataset.client=id;
-        chip.title=label+" · "+fmt(counts.main)+" 条主会话 · "+fmt(counts.children)+" 个子 Agent · "+
-          (counts.tokens==null?"未提供 Token":fmt(counts.tokens)+" Token")+" · "+fmt(counts.known)+" / "+fmt(counts.sessions)+" 条会话有 Token 记录";
+        chip.title=label+" · "+fmt(counts.main)+uiText(" 条主会话 · ")+fmt(counts.children)+uiText(" 个子 Agent · ")+
+          (counts.tokens==null?uiText("未提供 Token"):fmt(counts.tokens)+" Token")+" · "+fmt(counts.known)+" / "+fmt(counts.sessions)+uiText(" 条会话有 Token 记录");
         chip.setAttribute("aria-label",chip.title);
         split.append(chip);
         if(counts.tokens){
@@ -175,7 +176,7 @@ export function projectUsage(ui,{picker,projects,directoryRead,selection,filters
         }
       }
       const value=h("strong","",short(item.tokens));
-      value.title=item.tokens==null?"无用量记录":fmt(item.tokens)+" Token";
+      value.title=item.tokens==null?uiText("无用量记录"):fmt(item.tokens)+" Token";
       const meter=box("usageMeter",item.tokens==null?null:track,value);
       const name=h("th","",box("usageName",h("span","usageIndex",String(index+1).padStart(2,"0")),project));
       name.scope="row";
@@ -186,7 +187,7 @@ export function projectUsage(ui,{picker,projects,directoryRead,selection,filters
     }
     more.hidden=items.length<=limit;
     more.setAttribute("aria-expanded",String(!!state.all));
-    more.textContent=state.all?"收起":"查看全部 "+fmt(items.length)+" 个项目";
+    more.textContent=state.all?uiText("收起"):uiText("查看全部 ")+fmt(items.length)+uiText(" 个项目");
   }
   paint();
   panel.append(box("usageScroll",table),foot);

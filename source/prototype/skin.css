@@ -74,3 +74,15 @@
   display:inline-block;transform:skewX(-10deg);font-size:.9em;font-weight:600;
   letter-spacing:-.035em;color:var(--skin-accent,#c44508)
 }
+
+/* Language is a document preference shared by the workspace and Data API. */
+header button#language{
+  color:var(--skin-text,#252622);background:transparent;border:1px solid var(--skin-line,#cccdc6);
+  border-radius:7px;font:500 13px/1.2 Plex,sans-serif;padding:6px 10px;cursor:pointer;white-space:nowrap
+}
+header button#language:hover{color:var(--ember,#af3d09);border-color:currentColor;text-decoration:none}
+html:lang(en){--unsaved-label:"Unsaved"}
+@media(min-width:961px) and (max-width:1320px){
+  html:lang(en) header .projectLinks a span{display:none}
+  html:lang(en) header .projectLinks{gap:8px}
+}

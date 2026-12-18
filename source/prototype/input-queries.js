@@ -1,3 +1,4 @@
+import {uiText} from "./locale.js";
 // Drill specifications for the gateway's existing projections. A missing key
 // (for example after select) must never turn a scoped drill into a full scan.
 const eq=(field,value)=>({field,op:"eq",value});
@@ -23,14 +24,14 @@ function projection(name,row){
     }
     case "weekday_totals":
       return equal("weekday_activity",["weekday"]).map(input=>({...input,
-        note:"按来源核对会话总数、有 Token 记录的会话数和累计 Token。各来源的峰值可能落在不同日期，不能相加得到总峰值。"}));
+        note:uiText("按来源核对会话总数、有 Token 记录的会话数和累计 Token。各来源的峰值可能落在不同日期，不能相加得到总峰值。")}));
     case "client_periods":{
       if(!row.agent||row.sessions==null||!row.start||!row.end||!Number.isInteger(row.period))return [];
       const start=Date.parse(row.start+"T00:00:00Z");
       if(!Number.isFinite(start))return [];
-      const window=(label,a,b)=>({dataset:"daily_activity",label:label+" · "+a+" 至 "+b,
+      const window=(label,a,b)=>({dataset:"daily_activity",label:label+" · "+a+uiText(" 至 ")+b,
         where:[eq("agent",row.agent),readable,...bounded(a,b)]});
-      return [window("本期",row.start,row.end),window("前期",iso(start-row.period*dayMs),iso(start-dayMs))];
+      return [window(uiText("本期"),row.start,row.end),window(uiText("前期"),iso(start-row.period*dayMs),iso(start-dayMs))];
     }
     case "creation_heatmap":return equal("created_activity",["kind","weekday","hour"]);
     case "tool_totals":return equal("tool_usage",["project","tool"]);

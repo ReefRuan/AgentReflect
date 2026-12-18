@@ -1,14 +1,15 @@
+import {uiText} from "./locale.js";
 import {projectVisit} from "./apollo-path.js";
 // Membership comes from the project index. Only explicit links describe delegation.
 const seed=new Map([
-  ["UIUX","产品体验与界面设计"],
-  ["后端架构 · 轻量数据底座与转换","后端架构与 Rust 引擎"],
-  ["数据接口与看板接入","数据接口与看板接入"],
-  ["性能基准与独立验收","性能基准与独立验收"],
-  ["Rust 陪练 · 从采集器读到 Master","Rust 学习与讲解"]
+  ["UIUX",uiText("产品体验与界面设计")],
+  [uiText("后端架构 · 轻量数据底座与转换"),uiText("后端架构与 Rust 引擎")],
+  [uiText("数据接口与看板接入"),uiText("数据接口与看板接入")],
+  [uiText("性能基准与独立验收"),uiText("性能基准与独立验收")],
+  [uiText("Rust 陪练 · 从采集器读到 Master"),uiText("Rust 学习与讲解")]
 ]);
 const day=ms=>Number.isSafeInteger(ms)&&ms>0&&ms<253402272000000?new Date(ms+28800000).toISOString().slice(0,10):null;
-const stamp=ms=>day(ms)?new Date(ms+28800000).toISOString().slice(5,16).replace("T"," "):"时间未知";
+const stamp=ms=>day(ms)?new Date(ms+28800000).toISOString().slice(5,16).replace("T"," "):uiText("时间未知");
 
 export function workstations({el,box,note,btn,link,parentLink,listLink},frame,data,q){
   const rows=frame.rows.slice().sort((a,b)=>(b.updated||0)-(a.updated||0));
@@ -40,10 +41,10 @@ export function workstations({el,box,note,btn,link,parentLink,listLink},frame,da
   const wrap=box("ws"),list=box("wsList"),detail=box("wsDetail"),status=note("");
   status.setAttribute("role","status");
   const search=el("input","wsSearch");
-  search.type="search";search.placeholder="搜索职责、对话或模型";search.setAttribute("aria-label",search.placeholder);
+  search.type="search";search.placeholder=uiText("搜索职责、对话或模型");search.setAttribute("aria-label",search.placeholder);
   const source=el("select","wsSource");
-  source.setAttribute("aria-label","工位来源");
-  for(const [k,name] of [["all","全部来源"],["codex","Codex"],["dsh","DSH"]])source.add(new Option(name,k));
+  source.setAttribute("aria-label",uiText("工位来源"));
+  for(const [k,name] of [["all",uiText("全部来源")],["codex","Codex"],["dsh","DSH"]])source.add(new Option(name,k));
   const choices=el("datalist");choices.id="stationRoles";
   const summary=el("strong");
   wrap.append(box("wsTop",summary,status),choices,
@@ -67,22 +68,22 @@ export function workstations({el,box,note,btn,link,parentLink,listLink},frame,da
     for(const row of independent){
       if(source.value!=="all"&&source.value!==row.agent)continue;
       const name=role(row);
-      if(![name||"未标记",title(row),row.model,row.agent].join(" ").toLowerCase().includes(term))continue;
+      if(![name||uiText("未标记"),title(row),row.model,row.agent].join(" ").toLowerCase().includes(term))continue;
       if(!groups.has(name))groups.set(name,[]);
       groups.get(name).push(row);
     }
     const names=[...groups.keys()].filter(Boolean);
-    summary.textContent=names.length+" 个工位 · "+[...groups.values()].flat().length+" 条独立对话";
+    summary.textContent=names.length+uiText(" 个工位 · ")+[...groups.values()].flat().length+uiText(" 条独立对话");
     choices.replaceChildren(...[...new Set(independent.map(role).filter(Boolean))].map(name=>new Option(name,name)));
     if(groups.has(""))names.push("");
     if(!groups.has(selected))selected=names[0];
     list.replaceChildren();detail.replaceChildren();
-    if(!names.length){detail.append(note("没有匹配的独立对话。"));return}
+    if(!names.length){detail.append(note(uiText("没有匹配的独立对话。")));return}
     for(const name of names){
       const members=groups.get(name);
       const sources=[...new Set(members.map(r=>r.agent==="codex"?"Codex":"DSH"))];
-      const row=btn([el("i",name?"ws-main":"ws-empty"),box("",el("strong","",name||"未标记"),el("span","",sources.join(" · "))),
-        el("small","",members.length+" 条")],()=>{
+      const row=btn([el("i",name?"ws-main":"ws-empty"),box("",el("strong","",name||uiText("未标记")),el("span","",sources.join(" · "))),
+        el("small","",members.length+uiText(" 条"))],()=>{
         clearVisit();focused=null;selected=name;
         for(const item of list.children)item.setAttribute("aria-pressed",String(item===row));
         show(members);
@@ -97,30 +98,30 @@ export function workstations({el,box,note,btn,link,parentLink,listLink},frame,da
     if(current?.agent==="codex")destination.searchParams.set("focus","@"+current.session);
     else destination.searchParams.delete("focus");
     listLink.href=destination;
-    detail.replaceChildren(el("h2","",selected||"未标记"),note("同名职责归为一个工位，仅保存在当前浏览器。清空后保存可移除标记。"));
+    detail.replaceChildren(el("h2","",selected||uiText("未标记")),note(uiText("同名职责归为一个工位，仅保存在当前浏览器。清空后保存可移除标记。")));
     const ordered=members.includes(focused)?[focused,...members.filter(r=>r!==focused)]:members;
     for(const r of ordered){
       const input=el("input");
       input.value=role(r);input.maxLength=64;input.setAttribute("list",choices.id);
-      input.setAttribute("aria-label","工位职责");input.placeholder="填写或选择职责";
-      const save=btn("保存职责",()=>{
+      input.setAttribute("aria-label",uiText("工位职责"));input.placeholder=uiText("填写或选择职责");
+      const save=btn(uiText("保存职责"),()=>{
         const val=input.value.trim(),next={...saved,[key(r)]:val};
         try{localStorage.setItem(localKey,JSON.stringify(next))}
-        catch{status.textContent="未能保存，请检查浏览器存储权限。";return}
+        catch{status.textContent=uiText("未能保存，请检查浏览器存储权限。");return}
         saved=next;roles.set(key(r),val);
         clearVisit();selected=val;focused=r;search.value="";render();
-        status.textContent=val?"职责已保存":"已取消工位标记";
+        status.textContent=val?uiText("职责已保存"):uiText("已取消工位标记");
         detail.querySelector("input")?.focus({preventScroll:true});
       },"wsSave");
       input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)save.click()};
-      const member=box("wsMember",el("span","wsKicker",label[category(r)]+(r.archived?" · 已归档":"")+" · "+(r.model||"型号未知")+" · "+stamp(r.updated)),
+      const member=box("wsMember",el("span","wsKicker",label[category(r)]+(r.archived?uiText(" · 已归档"):"")+" · "+(r.model||uiText("型号未知"))+" · "+stamp(r.updated)),
         el("h3","",title(r)),box("wsEdit",input,save));
       if(r.agent==="codex"){
         const href=parentLink({id:r.session});
-        member.append(box("wsLinks",link("查看会话",href),link("能力复盘",href+"&section=skills")));
-      }else member.append(note("仅会话头与文件元数据 · "+(r.size==null?"大小未知":(r.size/1024).toFixed(1)+" KiB")));
+        member.append(box("wsLinks",link(uiText("查看会话"),href),link(uiText("能力复盘"),href+"&section=skills")));
+      }else member.append(note(uiText("仅会话头与文件元数据 · ")+(r.size==null?uiText("大小未知"):(r.size/1024).toFixed(1)+" KiB")));
       const direct=children.get(r.session)||[];
-      if(direct.length)member.append(el("details","",el("summary","",(r.agent==="codex"?"直接委派":"DSH 关联")+" · "+direct.length),
+      if(direct.length)member.append(el("details","",el("summary","",(r.agent==="codex"?uiText("直接委派"):uiText("DSH 关联"))+" · "+direct.length),
         box("wsChildren",...direct.map(c=>c.agent==="codex"?link(title(c),parentLink({id:c.session}),"wsChip"):el("span","wsChip",title(c))))));
       detail.append(member);
     }
@@ -130,19 +131,19 @@ export function workstations({el,box,note,btn,link,parentLink,listLink},frame,da
   return wrap;
 }
 
-const title=r=>r.name||(r.agent==="codex"?"Codex":"DSH")+" 会话 · "+stamp(r.created);
+const title=r=>r.name||(r.agent==="codex"?"Codex":"DSH")+uiText(" 会话 · ")+stamp(r.created);
 const category=r=>r.agent==="dsh"?(r.kind==="linked"?"related":"dsh"):r.parent?"child":"main";
-const label={dsh:"DSH 主对话",related:"DSH 关联",child:"Codex 委派",main:"Codex 主对话"};
+const label={dsh:uiText("DSH 主对话"),related:uiText("DSH 关联"),child:uiText("Codex 委派"),main:uiText("Codex 主对话")};
 function scopeNote(note,frame){
-  const warning={missing:"DSH 来源未连接",partial:"DSH 目录部分可读",loading:"DSH 仍在建立索引"}[frame.coverage.dsh];
-  return note("归档筛选仅对 Codex 生效。DSH 按项目根目录匹配，关联仅限 DSH 内部。"+(warning||""));
+  const warning={missing:uiText("DSH 来源未连接"),partial:uiText("DSH 目录部分可读"),loading:uiText("DSH 仍在建立索引")}[frame.coverage.dsh];
+  return note(uiText("归档筛选仅对 Codex 生效。DSH 按项目根目录匹配，关联仅限 DSH 内部。")+(warning||""));
 }
 
 export function creationTrend({box,el,btn,link,parentLink,note},frame,q){
   const rows=frame.rows,types=Object.keys(label);
   const byId=new Map(rows.map(r=>[r.session,r]));
   const known=rows.filter(r=>day(r.created));
-  if(!known.length)return box("ws",note("未读到创建时间，无法绘制趋势。"),scopeNote(note,frame));
+  if(!known.length)return box("ws",note(uiText("未读到创建时间，无法绘制趋势。")),scopeNote(note,frame));
   const last=known.reduce((latest,r)=>Math.max(latest,r.created),0);
   const dates=Array.from({length:14},(_,i)=>day(last-(13-i)*86400000));
   const bins=dates.map(date=>({date,main:0,child:0,dsh:0,related:0}));
@@ -168,9 +169,9 @@ export function creationTrend({box,el,btn,link,parentLink,note},frame,q){
   }
   function render(){
     const count=b=>series?b[series]:total(b);
-    summary.replaceChildren(el("span","wsKicker",(label[series]||"全部来源")+" · 14 天新建"),
+    summary.replaceChildren(el("span","wsKicker",(label[series]||uiText("全部来源"))+uiText(" · 14 天新建")),
       box("wsFigure",el("strong","",String(bins.reduce((n,b)=>n+count(b),0)))),
-      note(dates[0]+" 至 "+dates[13]+" · 北京时间"));
+      note(dates[0]+uiText(" 至 ")+dates[13]+uiText(" · 北京时间")));
     for(const t of legend.children){
       t.setAttribute("aria-pressed",String(series===t.dataset.series));
       t.classList.toggle("dim",!!series&&series!==t.dataset.series);
@@ -184,7 +185,7 @@ export function creationTrend({box,el,btn,link,parentLink,note},frame,q){
       bar.querySelectorAll("i").forEach((segment,j)=>segment.style.height=(!series||series===types[j]?b[types[j]]/peak*100:0)+"%");
     });
     const result=known.filter(r=>day(r.created)===selected&&(!series||series===category(r))).sort((a,b)=>b.created-a.created);
-    detail.replaceChildren(el("h3","",selected+" · 新建 "+result.length+" 条"));
+    detail.replaceChildren(el("h3","",selected+uiText(" · 新建 ")+result.length+uiText(" 条")));
     for(const r of result){
       const parent=byId.get(r.parent);
       const name=r.agent==="codex"?link(title(r),parentLink({id:r.session})):el("strong","",title(r));
@@ -194,10 +195,10 @@ export function creationTrend({box,el,btn,link,parentLink,note},frame,q){
         name.href=dest;
       }
       detail.append(box("wsEvent",el("time","",stamp(r.created).slice(-5)),el("span","",label[category(r)]),
-        box("",name,parent?note("上级 · "+title(parent)):null)));
+        box("",name,parent?note(uiText("上级 · ")+title(parent)):null)));
     }
   }
   render();
-  return box("ws",box("wsGraphs",summary,box("wsChart",box("wsTop",el("strong","","按创建日期"),legend),bars)),
-    note("截至最近一次新建。点击日期查看明细，点击图例筛选来源。"+(rows.length-known.length)+" 条缺少创建时间。"),detail,scopeNote(note,frame));
+  return box("ws",box("wsGraphs",summary,box("wsChart",box("wsTop",el("strong","",uiText("按创建日期")),legend),bars)),
+    note(uiText("截至最近一次新建。点击日期查看明细，点击图例筛选来源。")+(rows.length-known.length)+uiText(" 条缺少创建时间。")),detail,scopeNote(note,frame));
 }

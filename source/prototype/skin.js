@@ -23,7 +23,7 @@
       if (!choice) return;
       apply(choice.dataset.theme);
       try { localStorage.setItem(key, root.dataset.skin); }
-      catch { picker.title = "本机存储不可用，仅本页生效"; }
+      catch { picker.title = root.lang==="en"?"Storage unavailable. This theme applies to this page only.":"本机存储不可用，仅本页生效"; }
     });
   });
   addEventListener("storage", event => {

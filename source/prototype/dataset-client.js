@@ -1,10 +1,11 @@
+import {uiText} from "./locale.js";
 // Shared read interface for Apollo and independent dashboards. Mutations stay outside it.
 const endpoint="/api/v1/datasets";
-const errors={format:"数据服务没有返回 JSON",status:"查询不可用",version:"数据接口版本不匹配"};
+const errors={format:uiText("数据服务没有返回 JSON"),status:uiText("查询不可用"),version:uiText("数据接口版本不匹配")};
 const datasetErrors={
-  format:"无法读取数据集，请检查 Apollo 本机服务版本。",
-  status:"数据集暂不可用",
-  version:"数据集版本、名称或响应格式不匹配。"
+  format:uiText("无法读取数据集，请检查 Apollo 本机服务版本。"),
+  status:uiText("数据集暂不可用"),
+  version:uiText("数据集版本、名称或响应格式不匹配。")
 };
 
 async function readJSON(url,signal,options={},messages=errors){
@@ -26,7 +27,7 @@ async function readJSON(url,signal,options={},messages=errors){
   const value=await response.json();
   if(!response.ok){
     const message=typeof value?.error==="string"?value.error:messages.status;
-    throw Object.assign(Error(message),{status:response.status,code:value?.code});
+    throw Object.assign(Error(uiText(message)),{status:response.status,code:value?.code});
   }
   if(value?.schema_version!==1)throw Error(messages.version);
   return {value,status:response.status};
@@ -40,7 +41,7 @@ function validate(result,name,status,params,message){
   if(status===202)return;
   for(const key of include?include.split(","):[]){
     const frame=result.frames?.[key];
-    if(!Array.isArray(frame?.rows)||!Array.isArray(frame.fields))throw Error("缺少看板数据表 "+key);
+    if(!Array.isArray(frame?.rows)||!Array.isArray(frame.fields))throw Error(uiText("缺少看板数据表 ")+key);
   }
   if(result.meta.lineage&&typeof window!=="undefined"){
     const scope={};
@@ -67,7 +68,7 @@ function record(name,started,status,value){
 }
 
 export async function queryDataset(name,params={},signal){
-  if(typeof name!=="string"||!/^[a-z][a-z0-9_.-]*$/.test(name))throw new TypeError("数据集名称无效");
+  if(typeof name!=="string"||!/^[a-z][a-z0-9_.-]*$/.test(name))throw new TypeError(uiText("数据集名称无效"));
   const options=new URLSearchParams(params);
   const query=options.toString();
   const url=endpoint+"/"+name+(query?"?"+query:"");
@@ -78,14 +79,15 @@ export async function queryDataset(name,params={},signal){
     record(name,started,status,value);
     return {...value,status};
   }catch(error){
-    record(name,started,signal?.aborted?"已取消":error.status||"失败");
+    record(name,started,signal?.aborted?uiText("已取消"):error.status||uiText("失败"));
     throw error;
   }
 }
 
 export async function listDatasets(signal){
   const {value}=await readJSON(endpoint,signal);
-  if(!Array.isArray(value.datasets))throw Error("目录不可用");
+  if(!Array.isArray(value.datasets))throw Error(uiText("目录不可用"));
+  for(const item of value.datasets)if(item.kind!=="custom")item.title=uiText(item.title);
   return value;
 }
 
@@ -96,7 +98,7 @@ export async function queryBatch(queries,signal){
   });
   for(const {dataset,refId,params} of queries){
     const result=results?.[refId],status=result?.status;
-    const mismatch="查询结果与请求不匹配";
+    const mismatch=uiText("查询结果与请求不匹配");
     if(!Number.isInteger(status)||status<200||status>599)throw Error(mismatch);
     if(status<300)validate(result,dataset,status,new URLSearchParams(params),mismatch);
   }

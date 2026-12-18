@@ -1,3 +1,4 @@
+import {backPrefix,uiText} from "./locale.js";
 import {agentNames} from "./client-names.js";
 // Both programmatic controls and unmodified internal links use the same navigation path.
 let changeView;
@@ -77,7 +78,7 @@ export function styleView(root,names){
 // Stable object paths are independent of the per-tab search that opened them.
 export function crumbs(...parts){
   const nav=document.createElement("nav");
-  nav.className="crumbs";nav.setAttribute("aria-label","面包屑");
+  nav.className="crumbs";nav.setAttribute("aria-label",uiText("面包屑"));
   for(const [index,[title,href]] of parts.entries()){
     if(nav.childElementCount){
       const slash=document.createElement("span");
@@ -92,7 +93,7 @@ export function crumbs(...parts){
   }
   return nav;
 }
-const labels={home:"总览",projects:"项目目录",sessions:"反射搜索",agents:"Agent",reflect:"反射搜索",protection:"数据保护"};
+const labels={home:uiText("总览"),projects:uiText("项目目录"),sessions:uiText("反射搜索"),agents:"Agent",reflect:uiText("反射搜索"),protection:uiText("数据保护")};
 export function rememberOrigin(anchor,view,state){
   const dest=new URL(anchor.href);
   if(dest.searchParams.get("view")==="agents"&&!dest.searchParams.has("agent"))return;
@@ -122,7 +123,7 @@ export function returnLink(q){
   if(!place)return null;
   const a=document.createElement("a");
   a.className="globalReturn";
-  a.textContent="返回"+(["agents","home"].includes(place.view)&&place.state.agent?(agentNames[place.state.agent]||"Agent"):labels[place.view]);
+  a.textContent=backPrefix+(["agents","home"].includes(place.view)&&place.state.agent?(agentNames[place.state.agent]||"Agent"):labels[place.view]);
   a.href="?"+new URLSearchParams({view:place.view,restore:key,...(place.state.via?{via:place.state.via}:{}),...(place.state.agent?{agent:place.state.agent}:{}),...(place.state.range?{from:place.state.range.fromDay,to:place.state.range.toDay}:{}),...(place.view==="protection"?{tab:"backup",legacy:"1"}:{})});
   return a;
 }

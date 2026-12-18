@@ -20,6 +20,7 @@
     <a id="dataBack" href="/apollo.html?view=protection&tab=catalog">数据管理</a> / <b>数据接口</b>
     <span class="push muted">本机只读</span>
     <a class="api" href="/api/v1/datasets">API v1</a>
+    <button type="button" id="language" lang="en">English</button>
   </header>
 </main>
 <footer class="dataFooter">
@@ -30,6 +31,8 @@
 </footer>
 <script type="module">
   import {mountDatasets} from "./datasets.js";
+  import {mountLanguage} from "./locale.js";
+  mountLanguage();
   mountDatasets(document);
 </script>
 </html>

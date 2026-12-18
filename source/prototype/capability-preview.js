@@ -1,8 +1,9 @@
+import {uiText,english} from "./locale.js";
 // The overview and the detailed review share one project snapshot.
 import {atlasParams} from "./apollo-atlas.js";
 
-const types={skills:"Skill",tools:"本地工具",mcp:"MCP"};
-const roles=["仅主对话","双方都有","仅子 Agent"];
+const types={skills:"Skill",tools:uiText("本地工具"),mcp:"MCP"};
+const roles=[uiText("仅主对话"),uiText("双方都有"),uiText("仅子 Agent")];
 function records(session,metric){
   if(metric==="skills")return session.review?.skills||[];
   return (session.review?.tools||[]).filter(item=>item.name.startsWith("MCP · ")===(metric==="mcp"));
@@ -84,27 +85,28 @@ export function capabilityCoverage({el,box,btn,link,url,syncCollaboration},conte
     const active=ranked.find(([name])=>name===q.get("cap"));
     const switches=box("cvSwitch",Object.entries(types).map(([k,t])=>action(t,"",k===metric,
       ()=>change({metric:k,cap:null},".cvSwitch [aria-pressed=true]"))));
-    switches.setAttribute("role","group");switches.setAttribute("aria-label","能力类型");
-    const count=metric==="skills"?"读取":"调用";
+    switches.setAttribute("role","group");switches.setAttribute("aria-label",uiText("能力类型"));
+    const coverageLabel=metric==="skills"?"sessions with reads":"sessions with calls";
+    const count=metric==="skills"?uiText("读取"):uiText("调用");
     function totals(group,items,cls){
       const observed=new Set(items.flatMap(([,list])=>list.map(({s})=>s)));
       const unknown=[...group].filter(s=>s.review?.status!=="observed");
-      return box("cvTotals "+cls,box("",num(items.length),label("种 "+types[metric])),
-        box("",num(observed.size),label("/ "+group.size+" 会话有"+count+"记录")),
-        box("",num(unknown.length),label("会话观测不完整")));
+      return box("cvTotals "+cls,box("",num(items.length),label(english?(metric==="skills"?"skills":metric==="tools"?"tools":"MCP tools"):uiText("种 ")+types[metric])),
+        box("",num(observed.size),label("/ "+group.size+(english?" "+coverageLabel:uiText(" 会话有")+count+uiText("记录")))),
+        box("",num(unknown.length),label(uiText("会话观测不完整"))));
     }
     extra.hidden=Boolean(chosen||active);
     const stats=totals(new Set(sessions),projectRank,chosen?"cvProjectStats":"cvProjectStats cvStats");
-    stats.setAttribute("aria-label","全项目");
-    const header=box("cvTop",el("h2","","能力概览"),switches,stats,boardTools);
+    stats.setAttribute("aria-label",uiText("全项目"));
+    const header=box("cvTop",el("h2","",uiText("能力概览")),switches,stats,boardTools);
     const legend=box("cvLegend",roles.map((name,i)=>label(name,"cvType cvRole"+i)));
     const search=el("input","cvSearch");
-    search.type="search";search.placeholder="搜索对话或模型";
-    search.setAttribute("aria-label","搜索对话名称、曾用名或模型");
+    search.type="search";search.placeholder=uiText("搜索对话或模型");
+    search.setAttribute("aria-label",uiText("搜索对话名称、曾用名或模型"));
     search.value=query;
-    const left=el("section","cvCompare",box("cvTitle",label("01","cvNo"),el("h2","","主对话与委派"),search));
+    const left=el("section","cvCompare",box("cvTitle",label("01","cvNo"),el("h2","",uiText("主对话与委派")),search));
     const rows=box("cvRows");
-    const empty=el("p","cvNote","没有匹配的对话");
+    const empty=el("p","cvNote",uiText("没有匹配的对话"));
     const filters=[];
     search.oninput=()=>{
       query=search.value;
@@ -115,7 +117,7 @@ export function capabilityCoverage({el,box,btn,link,url,syncCollaboration},conte
     const max=Math.max(1,...branches.map(g=>g.total));
     const step=Math.max(1,Math.ceil(max/5)),scale=step*Math.ceil(max/step);
     const axis=box("cvTicks",Array.from({length:scale/step+1},(_,i)=>label(i*step)));
-    left.append(box("cvLine cvLabels",label("主对话"),axis,label("种类"),label("不完整")));
+    left.append(box("cvLine cvLabels",label(uiText("主对话")),axis,label(uiText("种类")),label(uiText("不完整"))));
     for(const g of branches){
       const isSelected=g===chosen;
       const bar=box("cvBar");
@@ -124,16 +126,16 @@ export function capabilityCoverage({el,box,btn,link,url,syncCollaboration},conte
         if(!names.length)continue;
         const seg=label(names.length/scale>.095?names.length:"","cvPart cvRole"+i);
         seg.style.width=100*names.length/scale+"%";bar.append(seg);
-        info.push(roles[i]+" "+names.length+" 种");
+        info.push(roles[i]+" "+names.length+uiText(" 种"));
       }
       bar.style.backgroundSize=100*step/scale+"% 100%";
       const missing=g.missing.length;
       const title=label(g.root.name,"cvName");
-      if(g.root.archived)title.prepend(label("已归档","archiveMark"));
+      if(g.root.archived)title.prepend(label(uiText("已归档"),"archiveMark"));
       const row=action([title,bar,num(g.total===0&&missing===g.members.size?"—":g.total),label(missing?missing+" / "+g.members.size:"—","cvMissing")],
         "cvLine cvBranch",isSelected,()=>change({center:isSelected?null:g.root.id,pick:null,cap:null},'.cvBranch[data-branch="'+CSS.escape(g.root.id)+'"]'));
       row.dataset.branch=g.root.id;
-      row.title=g.root.name+" · "+(info.join(" · ")||"未见记录")+(missing?" · "+missing+" 个会话观测不完整":"");
+      row.title=g.root.name+" · "+(info.join(" · ")||uiText("未见记录"))+(missing?" · "+missing+uiText(" 个会话观测不完整"):"");
       row.setAttribute("aria-label",row.title);
       if(active&&!g.names.some(group=>group.includes(active[0])))row.classList.add("cvDim");
       const text=[...g.members].flatMap(s=>[s.name,s.model,...(s.nameHistory||[]).map(n=>n.name)]).join(" ").toLowerCase();
@@ -144,13 +146,13 @@ export function capabilityCoverage({el,box,btn,link,url,syncCollaboration},conte
     left.append(rows,empty,legend);
     const clear=()=>change({center:null,pick:null,cap:null},".cvSearch");
     const overview=el("section",chosen?"cvProjectRank":"cvRank cvProjectRank",
-      box("cvTitle",label("02","cvNo"),el("h2","",types[metric]+" 覆盖排行"),label("全项目 · 按会话数","cvNote")));
-    if(chosen||!active)overview.append(box("cvRankLabels cvLabels",label(types[metric]+" 名称"),label("有"+count+"记录的会话数")));
+      box("cvTitle",label("02","cvNo"),el("h2","",types[metric]+uiText(" 覆盖排行")),label(uiText("全项目 · 按会话数"),"cvNote")));
+    if(chosen||!active)overview.append(box("cvRankLabels cvLabels",label(types[metric]+uiText(" 名称")),label(english?"Sessions":uiText("有")+count+uiText("记录的会话数"))));
     const right=chosen?el("section","cvRank cvInspector"):overview;
 
     const grids=[box("cvGrid cvOverview",left,overview)];
     const hiddenSelection=q.has("center")&&!chosen||q.has("pick")&&!member;
-    if(hiddenSelection)grids.push(el("p","cvNote","所选会话不在当前范围内。"));
+    if(hiddenSelection)grids.push(el("p","cvNote",uiText("所选会话不在当前范围内。")));
     function rankItems(items,global){
       const rows=box(global?"cvProjectList":"cvList");
       for(const [name,entries] of items){
@@ -163,19 +165,19 @@ export function capabilityCoverage({el,box,btn,link,url,syncCollaboration},conte
         const entry=action([label(compact,"cvName"),box("cvSmall",fill),num(value)],
           "cvRankRow "+(global?"cvProjectItem":"cvItem")+" cvRole"+role,null,
           ()=>change(global?{center:null,pick:null,cap:name}:{cap:name},".cvDetail button"));
-        entry.title=name+" · "+(line?count+" "+value+" 次":entries.length+" 个会话"+(global||!chosen?"":" · "+roles[role]));
+        entry.title=name+" · "+(line?count+" "+value+uiText(" 次"):entries.length+uiText(" 个会话")+(global||!chosen?"":" · "+roles[role]));
         entry.setAttribute("aria-label",entry.title);
         rows.append(entry);
       }
-      if(!items.length)rows.append(el("p","cvNote","当前范围没有可核对的"+count+"记录。"));
+      if(!items.length)rows.append(el("p","cvNote",uiText("当前范围没有可核对的")+count+uiText("记录。")));
       return rows;
     }
     if(chosen){
-      overview.append(rankItems(projectRank,true),el("p","cvNote","选择名称可查看全项目记录。"));
-      const tree=el("section","cvTree",box("cvTitle",label("03","cvNo"),el("h2","","委派树"),
-        label(chosen.members.size+" 个会话","cvNote"),action("收起","cvClear",null,clear)));
+      overview.append(rankItems(projectRank,true),el("p","cvNote",uiText("选择名称可查看全项目记录。")));
+      const tree=el("section","cvTree",box("cvTitle",label("03","cvNo"),el("h2","",uiText("委派树")),
+        label(chosen.members.size+uiText(" 个会话"),"cvNote"),action(uiText("收起"),"cvClear",null,clear)));
       const columns=Object.keys(types);
-      tree.append(box("cvMember cvLabels",label("会话 · 按能力种类统计"),columns.map(k=>label(types[k],k===metric?"cvCurrent":""))));
+      tree.append(box("cvMember cvLabels",label(uiText("会话 · 按能力种类统计")),columns.map(k=>label(types[k],k===metric?"cvCurrent":""))));
       const members=box("cvMembers");
       const seen=new Set();
       function appendSession(s,depth,parent){
@@ -183,14 +185,14 @@ export function capabilityCoverage({el,box,btn,link,url,syncCollaboration},conte
         seen.add(s);
         const selected=s===member;
         const identity=box("cvIdentity",label(s.name,"cvName"),
-          label([depth?"子 Agent":"主对话",s.model,s.review?.status!=="observed"?"观测不完整":""].filter(Boolean).join(" · "),"cvNote"));
+          label([depth?uiText("子 Agent"):uiText("主对话"),s.model,s.review?.status!=="observed"?uiText("观测不完整"):""].filter(Boolean).join(" · "),"cvNote"));
         identity.style.setProperty("--depth",Math.min(depth,6));
         const entry=action([identity,columns.map(k=>{
           const size=new Set(records(s,k).map(item=>item.name)).size;
           return label((size||s.review?.status==="observed")?size:"—",k===metric?"cvCurrent":"");
         })],"cvMember cvSession",selected,()=>change({pick:selected?null:s.id,cap:null},'.cvSession[data-id="'+CSS.escape(s.id)+'"]'));
         entry.dataset.id=s.id;
-        entry.title=s.name+(parent?" · 上级 "+parent.name:"");
+        entry.title=s.name+(parent?uiText(" · 上级 ")+parent.name:"");
         members.append(entry);
         for(const child of kids(s))appendSession(child,depth+1,s);
       }
@@ -198,13 +200,13 @@ export function capabilityCoverage({el,box,btn,link,url,syncCollaboration},conte
       tree.append(members);
       grids.push(box("cvGrid cvDrill",tree,right));
       const subject=member||chosen.root;
-      const toggle=member?action("查看整组","cvClear",null,()=>change({pick:null,cap:null},".cvInspector .cvClear")):null;
-      const deep=member&&!active?link("深入观察",url("sessions",member.id)+"&section=skills&from=skills&"+atlasParams(q),"cvExplore"):null;
+      const toggle=member?action(uiText("查看整组"),"cvClear",null,()=>change({pick:null,cap:null},".cvInspector .cvClear")):null;
+      const deep=member&&!active?link(uiText("深入观察"),url("sessions",member.id)+"&section=skills&from=skills&"+atlasParams(q),"cvExplore"):null;
       const title=el("h2","",subject.name);title.title=subject.name;
       right.append(box("cvTitle",title,toggle,deep),
-        box("cvScope",label(member?"仅本会话":"含全部委派","cvNote"),
-          member?box("cvTotals cvStats",label(ranked.length+" 种 "+types[metric],"cvNote"),
-            label(member.review?.status==="observed"?"按"+count+"次数排序":"观测不完整 · 仅列已记录的"+count,"cvNote")):
+        box("cvScope",label(member?uiText("仅本会话"):uiText("含全部委派"),"cvNote"),
+          member?box("cvTotals cvStats",label(ranked.length+uiText(" 种 ")+types[metric],"cvNote"),
+            label(member.review?.status==="observed"?uiText("按")+count+uiText("次数排序"):uiText("观测不完整 · 仅列已记录的")+count,"cvNote")):
           totals(current,ranked,"cvStats")));
       if(!member){
         const parts=chosen.names.map((names,i)=>box("cvBreak",label(roles[i],"cvType cvRole"+i),num(names.length)));
@@ -214,23 +216,23 @@ export function capabilityCoverage({el,box,btn,link,url,syncCollaboration},conte
     if(active){
       const list=box("cvList");
       const [name,items]=active;
-      right.append(box("cvDetail",el("strong","",name),action(member?"返回列表":"返回排行","cvClear",null,()=>change({cap:null}))));
+      right.append(box("cvDetail",el("strong","",name),action(member?uiText("返回列表"):uiText("返回排行"),"cvClear",null,()=>change({cap:null}))));
       const roots=new Map();
       for(const g of branches)for(const member of g.members)roots.set(member,g.root);
       for(const {s,item} of items){
         const href=url("sessions",s.id)+"&from=skills&section=skills&"+atlasParams(q)+"&"+(metric==="skills"?"skill":"tool")+"="+encodeURIComponent(name);
-        const line=metric==="skills"?item.reads+" 次读取 · L"+item.line:item.count+" 次调用"+(item.failed==null?"":" · "+item.failed+" 次明确失败");
+        const line=metric==="skills"?item.reads+uiText(" 次读取 · L")+item.line:item.count+uiText(" 次调用")+(item.failed==null?"":" · "+item.failed+uiText(" 次明确失败"));
         const root=roots.get(s);
-        const role=root&&root!==s?(chosen?"子 Agent":root.name+" 的子 Agent"):"主对话";
-        const proof=link([box("cvSource",label(s.name),label(role+" · "+line,"cvNote")),label("深入观察","cvGo")],href,"cvProof");
-        proof.setAttribute("aria-label",s.name+" · "+role+" · "+line+" · 深入观察");
+        const role=root&&root!==s?(chosen?uiText("子 Agent"):root.name+uiText(" 的子 Agent")):uiText("主对话");
+        const proof=link([box("cvSource",label(s.name),label(role+" · "+line,"cvNote")),label(uiText("深入观察"),"cvGo")],href,"cvProof");
+        proof.setAttribute("aria-label",s.name+" · "+role+" · "+line+uiText(" · 深入观察"));
         list.append(proof);
       }
       right.append(list);
     }else right.append(rankItems(ranked,false));
-    if(active||ranked.length)right.append(el("p","cvNote",active?"深入观察后可返回此处。":member?"数字为"+count+"次数，点击名称查看记录。":chosen?"数字为组内有"+count+"记录的会话数。":"选择名称可查看全项目记录。"));
+    if(active||ranked.length)right.append(el("p","cvNote",active?uiText("深入观察后可返回此处。"):member?uiText("数字为")+count+uiText("次数，点击名称查看记录。"):chosen?uiText("数字为组内有")+count+uiText("记录的会话数。"):uiText("选择名称可查看全项目记录。")));
     board.replaceChildren(header,...grids,
-      el("p","cvNote","Codex 主对话及其委派 · "+(metric==="skills"?"仅统计成功读取的 SKILL.md。读取不代表采纳。":"按已记录的工具名称去重。调用不代表成功。")+" 记录不全时，可能遗漏部分使用情况。"));
+      el("p","cvNote",uiText("Codex 主对话及其委派 · ")+(metric==="skills"?uiText("仅统计成功读取的 SKILL.md。读取不代表采纳。"):uiText("按已记录的工具名称去重。调用不代表成功。"))+uiText(" 记录不全时，可能遗漏部分使用情况。")));
     const picked=board.querySelector(".cvSession[aria-pressed=true]");
     if(picked&&picked.offsetTop+picked.offsetHeight>picked.parentElement.clientHeight)
       picked.parentElement.scrollTop=picked.offsetTop-picked.parentElement.clientHeight/2;

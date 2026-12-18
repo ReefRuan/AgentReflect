@@ -1,12 +1,13 @@
+import {uiText} from "./locale.js";
 import {messageRange,moment} from "./segment-range.js";
 
-const labels={all:"全部",user:"用户",assistant:"Agent"};
+const labels={all:uiText("全部"),user:uiText("用户"),assistant:"Agent"};
 const spelling=new Map("Codex DSH Agent Agents Skill Skills Apollo UI UX UIUX MCP PR Git GitHub SQL SQLite DuckDB Rust Worker Master Cursor Token API CLI DeepSeek Session Project Dashboard".split(" ").map(s=>[s.toLowerCase(),s]));
 spelling.set("agent reflect","Agent Reflect");
 spelling.set("project dashboard","Project Dashboard");
 spelling.set("claude code","Claude Code");
 const display=k=>spelling.get(k)||k;
-const stamp=m=>Number.isFinite(m.at)?moment(m.at):"时间未知";
+const stamp=m=>Number.isFinite(m.at)?moment(m.at):uiText("时间未知");
 
 function showText(el,text,term,compact){
   const body=el("span","segText");
@@ -23,9 +24,9 @@ function showText(el,text,term,compact){
 export function segmentView(ui,host,source,state,signal){
   const {el,box,btn,note}=ui;
   const items=source.messages.map(m=>({...m,at:Date.parse(m.time),terms:[]}));
-  if(source.partial)host.append(note("记录不完整，仅分析已读取的消息。"));
+  if(source.partial)host.append(note(uiText("记录不完整，仅分析已读取的消息。")));
   if(!items.length){
-    host.append(note("这次读取没有可分析的对话正文。"));
+    host.append(note(uiText("这次读取没有可分析的对话正文。")));
     return;
   }
   // Retain the range and speaker on return, never text or search strings in storage.
@@ -37,13 +38,13 @@ export function segmentView(ui,host,source,state,signal){
   const range=messageRange(ui,items,state,schedule);
   const roles=box("segRoles");
   const total=el("span","segSummary");
-  const resultTitle=el("h3","","消息原文");
-  const clear=btn("清除选词",()=>pick(""),"segReset");
+  const resultTitle=el("h3","",uiText("消息原文"));
+  const clear=btn(uiText("清除选词"),()=>pick(""),"segReset");
   const results=box("segResults");
-  const body=box("segCloud",note("正在本机提取关键词…"));
+  const body=box("segCloud",note(uiText("正在本机提取关键词…")));
   const hitsLabel=el("span","segCount");
   const find=el("input","segFind");
-  find.type="search";find.placeholder="在选区内查原文";find.setAttribute("aria-label",find.placeholder);
+  find.type="search";find.placeholder=uiText("在选区内查原文");find.setAttribute("aria-label",find.placeholder);
   const evidence=box("segMatches",box("segHead",el("span","coNo","03"),resultTitle,hitsLabel,clear,find),results);
   let loaded=false,filtered=[],frame=0;
   const buttons=Object.entries(labels).map(([id,label])=>{
@@ -52,10 +53,10 @@ export function segmentView(ui,host,source,state,signal){
     roles.append(b);
     return b;
   });
-  host.append(range.root,box("segHead",el("span","coNo","02"),el("h3","","分段词云"),total,roles),
-    body,box("segFoot",el("span","","字号按提及该词的消息数 · 点词定位原文"),el("span","segSelected"),
-      el("details","segMethod",el("summary","","统计口径"),note(
-        "时间轴按全部消息统计，时间为 UTC+8。词云只统计所选时段和发言人的正文，按提及消息数显示前 24 个词，同一条消息内重复只计一次。使用本机分词和项目术语，过滤常用词、网址及围栏代码块。原文搜索保留这些内容。"))),evidence);
+  host.append(range.root,box("segHead",el("span","coNo","02"),el("h3","",uiText("分段词云")),total,roles),
+    body,box("segFoot",el("span","",uiText("字号按提及该词的消息数 · 点词定位原文")),el("span","segSelected"),
+      el("details","segMethod",el("summary","",uiText("统计口径")),note(
+        uiText("时间轴按全部消息统计，时间为 UTC+8。词云只统计所选时段和发言人的正文，按提及消息数显示前 24 个词，同一条消息内重复只计一次。使用本机分词和项目术语，过滤常用词、网址及围栏代码块。原文搜索保留这些内容。")))),evidence);
   function schedule(){
     if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!signal.aborted)update();});
   }
@@ -63,7 +64,7 @@ export function segmentView(ui,host,source,state,signal){
     const scope=items.filter(range.includes);
     filtered=scope.filter(m=>state.role==="all"||state.role===m.role);
     const users=scope.filter(m=>m.role==="user").length;
-    total.textContent=state.role==="all"?scope.length+" 条消息":filtered.length+" / "+scope.length+" 条消息";
+    total.textContent=state.role==="all"?scope.length+uiText(" 条消息"):filtered.length+" / "+scope.length+uiText(" 条消息");
     for(const b of buttons){
       const role=b.dataset.role;
       b.textContent=labels[role]+(role==="all"?"":" "+(role==="user"?users:scope.length-users));
@@ -76,7 +77,7 @@ export function segmentView(ui,host,source,state,signal){
       const ranked=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,24);
       if(!counts.has(state.word))state.word="";
       body.replaceChildren();
-      if(!ranked.length)body.append(note(filtered.length?"选区内没有可展示的关键词":"这段时间没有匹配的消息"));
+      if(!ranked.length)body.append(note(filtered.length?uiText("选区内没有可展示的关键词"):uiText("这段时间没有匹配的消息")));
       // Fixed reading rows keep the largest terms near the centre without random packing.
       const layout=ranked.length<9?[ranked.map((_,i)=>i)]:[
         [17,10,7,12,18,22],[14,4,0,2,9,20],[19,8,1,3,6,16],[23,13,5,11,15,21]
@@ -90,7 +91,7 @@ export function segmentView(ui,host,source,state,signal){
           const weight=(count-ranked.at(-1)[1])/Math.max(1,ranked[0][1]-ranked.at(-1)[1]);
           b.style.setProperty("--weight",weight);
           b.dataset.term=term;
-          b.title=display(term)+" · "+count+" 条消息";
+          b.title=display(term)+" · "+count+uiText(" 条消息");
           b.setAttribute("aria-label",b.title);
           row.append(b);
         }
@@ -112,12 +113,12 @@ export function segmentView(ui,host,source,state,signal){
     const matches=word?filtered.filter(m=>search?m.text.toLowerCase().includes(search):m.terms.includes(word)):filtered;
     range.highlight(word?matches:[]);
     for(const b of body.querySelectorAll(".segWord"))b.setAttribute("aria-pressed",String(b.dataset.term===state.word));
-    host.querySelector(".segSelected").textContent=word&&matches.length&&items.some(m=>m.at!==items[0].at&&Number.isFinite(m.at))?"时间轴橙色柱标出命中位置":"";
-    resultTitle.textContent=word?"原文 · "+display(word):"消息原文";
-    hitsLabel.textContent=matches.length+" 条";
+    host.querySelector(".segSelected").textContent=word&&matches.length&&items.some(m=>m.at!==items[0].at&&Number.isFinite(m.at))?uiText("时间轴橙色柱标出命中位置"):"";
+    resultTitle.textContent=word?uiText("原文 · ")+display(word):uiText("消息原文");
+    hitsLabel.textContent=matches.length+uiText(" 条");
     clear.hidden=!word;
     results.replaceChildren();
-    if(!matches.length)results.append(note("选区内没有匹配的原文"));
+    if(!matches.length)results.append(note(uiText("选区内没有匹配的原文")));
     let shown=0;
     function more(){
       for(const m of matches.slice(shown,shown+6)){
@@ -131,7 +132,7 @@ export function segmentView(ui,host,source,state,signal){
         results.append(item);
       }
       shown+=6;
-      if(shown<matches.length)results.append(btn("继续查看 · 余 "+(matches.length-shown)+" 条",e=>{
+      if(shown<matches.length)results.append(btn(uiText("继续查看 · 余 ")+(matches.length-shown)+uiText(" 条"),e=>{
         e.currentTarget.remove();more();
       },"aText"));
     }
@@ -141,14 +142,14 @@ export function segmentView(ui,host,source,state,signal){
   let worker;
   try{worker=new Worker(new URL("./segment-terms.js",import.meta.url));}
   catch{
-    body.replaceChildren(note("当前浏览器不支持本机分词，仍可查找原文。"));
+    body.replaceChildren(note(uiText("当前浏览器不支持本机分词，仍可查找原文。")));
     return;
   }
   const stop=()=>worker.terminate();
   signal.addEventListener("abort",stop,{once:true});
   worker.onerror=()=>{
     stop();
-    body.replaceChildren(note("分词暂不可用，仍可在选区内查找原文。"));
+    body.replaceChildren(note(uiText("分词暂不可用，仍可在选区内查找原文。")));
   };
   worker.onmessage=({data})=>{
     stop();

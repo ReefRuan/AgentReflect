@@ -1,3 +1,4 @@
+import {uiText} from "./locale.js";
 // Render matched text as text nodes. Index the original characters even when
 // normalization folds full-width characters or several spaces into one.
 export function highlight(text,term,compact=false){
@@ -58,10 +59,10 @@ export function resultSummary(ui,items,{title,description,choose,history=false})
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(item);
   }
-  const groupNames={project:"项目",session:"会话",board:"看板"};
+  const groupNames={project:uiText("项目"),session:uiText("会话"),board:uiText("看板")};
   if(history||groups.size>1){
     const rows=box("rfCounts");
-    rows.append(h("h4","",history?"本页命中 · 按会话":"本页结果 · 按类型和客户端"));
+    rows.append(h("h4","",history?uiText("本页命中 · 按会话"):uiText("本页结果 · 按类型和客户端")));
     const sorted=[...groups].sort((a,b)=>b[1].length-a[1].length);
     for(const [key,group] of sorted){
       const first=group[0],bar=h("i");
@@ -69,7 +70,7 @@ export function resultSummary(ui,items,{title,description,choose,history=false})
       const name=history?first.session_title:groupNames[key]||key;
       const row=button([box("rfCountName",h("strong","",name),history?label(first.project_title):null),box("rfMeter",bar),h("b","",group.length)],
         ()=>choose(first),"rfCountRow");
-      row.title="查看本页首条记录 · "+name;
+      row.title=uiText("查看本页首条记录 · ")+name;
       rows.append(row);
     }
     section.append(rows);

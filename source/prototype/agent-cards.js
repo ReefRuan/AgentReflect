@@ -1,3 +1,4 @@
+import {uiText,english} from "./locale.js";
 import {outputSpeed} from "./usage-format.js";
 import {historyClients} from "./client-names.js";
 import {sessionActivity,dshActivity} from "./client-activity.js";
@@ -103,11 +104,11 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
   const names={...agentNames,cloud:"Cloud"};
   const ids=Object.keys(names).filter(id=>!historyClients[id]||sources.some(s=>s.id===id));
   const panel=h("section","clientDeck"),grid=box("agentGrid");
-  panel.setAttribute("aria-label","Agent 工作区");
+  panel.setAttribute("aria-label",uiText("Agent 工作区"));
   if(enter)grid.classList.add("deckArrive");
-  const title=h("h3","","Agent 工作区");
+  const title=h("h3","",uiText("Agent 工作区"));
   const manage=h("summary","",glyph("manage"));
-  manage.title="管理卡片";
+  manage.title=uiText("管理卡片");
   manage.setAttribute("aria-label",manage.title);
   const manager=h("details","deckManager",manage);
   const settings=box("deckSettings"),status=h("span","deckStatus");
@@ -115,17 +116,17 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
   manager.append(settings);
   const readable=s=>s&&["ready","partial"].includes(s.state);
   const connected=sources.filter(readable).length;
-  const header=box("deckHeading",title,label(connected+" 个客户端可读"),manager);
+  const header=box("deckHeading",title,label(connected+uiText(" 个客户端可读")),manager);
   let compact=true;
   try{compact=localStorage.getItem(densityKey)!=="0";}catch{}
   const modes=box("segmented deckModes");
-  modes.setAttribute("role","group");modes.setAttribute("aria-label","工作区密度");
-  for(const [value,text] of [[false,"完整"],[true,"紧凑"]]){
+  modes.setAttribute("role","group");modes.setAttribute("aria-label",uiText("工作区密度"));
+  for(const [value,text] of [[false,uiText("完整")],[true,uiText("紧凑")]]){
     const mode=button(text,()=>{
       compact=value;
       collapsed.clear();
       single=null;
-      try{localStorage.setItem(densityKey,compact?"1":"0");}catch{status.textContent="仅在当前页面生效";}
+      try{localStorage.setItem(densityKey,compact?"1":"0");}catch{status.textContent=uiText("仅在当前页面生效");}
       draw();configure();
     },"segment");
     modes.append(mode);
@@ -149,24 +150,24 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
   function trend(s,t){
     const chart=box("cardPlot"),dates=box("cardTicks",t.dates[0].slice(5).replace("-","."),h("span","",t.dates[13].slice(5).replace("-",".")));
     const tip=h("output","cardPoint");
-    const delta=t.change===0?"与上期持平":"较上期 "+(t.change>0?"+":"")+fmt(t.change);
+    const delta=t.change===0?uiText("与上期持平"):uiText("较上期 ")+(t.change>0?"+":"")+fmt(t.change);
     const unmeasured=t.current==null;
-    const chartHead=box("cardChartHead",h("span","",t.unknown?"近 14 天已知新增 ":"近 14 天新增 ",h("b","",unmeasured?"—":fmt(t.current))),tip);
-    if(unmeasured)return box("cardTrend",chartHead,box("cardPlot",h("em","","缺少会话开始日期")),dates);
-    const summary=t.unknown?fmt(t.unknown)+" 条日期未知":delta;
+    const chartHead=box("cardChartHead",h("span","",t.unknown?uiText("近 14 天已知新增 "):uiText("近 14 天新增 "),h("b","",unmeasured?"—":fmt(t.current))),tip);
+    if(unmeasured)return box("cardTrend",chartHead,box("cardPlot",h("em","",uiText("缺少会话开始日期"))),dates);
+    const summary=t.unknown?fmt(t.unknown)+uiText(" 条日期未知"):delta;
     const show=i=>{
       tip.classList.toggle("reading",i>=0);
-      tip.textContent=i<0?summary:t.dates[i].slice(5).replace("-",".")+" · "+(t.unknown?"已知 ":"")+fmt(t.values[i])+" 条";
+      tip.textContent=i<0?summary:t.dates[i].slice(5).replace("-",".")+" · "+(t.unknown?uiText("已知 "):"")+fmt(t.values[i])+uiText(" 条");
       [...chart.children].forEach((element,k)=>element.classList.toggle("pointed",k===i));
       if(i>=0){
         chart.setAttribute("aria-valuenow",i+1);
-        chart.setAttribute("aria-valuetext",t.dates[i]+(t.unknown?" 已知新增 ":" 新增 ")+t.values[i]+" 条");
+        chart.setAttribute("aria-valuetext",t.dates[i]+(t.unknown?uiText(" 已知新增 "):uiText(" 新增 "))+t.values[i]+uiText(" 条"));
       }
     };
     chart.setAttribute("role","slider");
-    chart.setAttribute("aria-label",names[s.id]+" 每日新增会话，左右键查看");
+    chart.setAttribute("aria-label",names[s.id]+uiText(" 每日新增会话，左右键查看"));
     chart.setAttribute("aria-valuemin",1);chart.setAttribute("aria-valuemax",14);chart.tabIndex=0;
-    chart.title="按北京时间的会话开始日期统计，含今天。各卡片共用纵轴。上期指此前 14 天。";
+    chart.title=uiText("按北京时间的会话开始日期统计，含今天。各卡片共用纵轴。上期指此前 14 天。");
     for(const n of t.values){
       const mark=h("i");if(n)mark.style.minHeight="1px";mark.style.height=(100*n/max)+"%";
       chart.append(h("span","",mark));
@@ -185,33 +186,33 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
       if(target!=null){e.preventDefault();inspect(Math.min(13,Math.max(0,target)));}
     };
     show(13);show(-1);
-    if(!t.current)chart.append(h("em","",t.unknown?"已知日期内未见新增":"本期未见新增"));
+    if(!t.current)chart.append(h("em","",t.unknown?uiText("已知日期内未见新增"):uiText("本期未见新增")));
     return box("cardTrend",chartHead,chart,dates);
   }
   function facts(s,t){
-    const scope=box("cardScope",label("历史会话"),h("strong","",fmt(s.sessions)),
-      label("占全部 "+ratio(s.sessions,all.sessions)+" · "+(t.unknown&&!t.latest?"新增日期未知":fmt(s.active)+" 天有新增")));
+    const scope=box("cardScope",label(uiText("历史会话")),h("strong","",fmt(s.sessions)),
+      label(uiText("占全部 ")+ratio(s.sessions,all.sessions)+" · "+(t.unknown&&!t.latest?uiText("新增日期未知"):fmt(s.active)+(english&&s.active===1?" active day":uiText(" 天有新增")))));
     const missing=s.sessions-s.known;
-    const note=!s.sessions?"暂无会话":!s.known?"没有 Token 记录":missing?fmt(missing)+" 条会话未计入":"已计入全部会话";
-    const amount=count("累计 Token",short(s.tokens),note);
-    amount.title=fmt(s.sessions)+" 条会话中，"+fmt(s.known)+" 条有 Token 记录。"+
-      (s.known&&s.tokens!=null?"合计 "+fmt(s.tokens)+"，平均每条 "+fmt(Math.round(s.tokens/s.known))+" Token。":"");
+    const note=!s.sessions?uiText("暂无会话"):!s.known?uiText("没有 Token 记录"):missing?fmt(missing)+uiText(" 条会话未计入"):uiText("已计入全部会话");
+    const amount=count(uiText("累计 Token"),short(s.tokens),note);
+    amount.title=fmt(s.sessions)+uiText(" 条会话中，")+fmt(s.known)+uiText(" 条有 Token 记录。")+
+      (s.known&&s.tokens!=null?uiText("合计 ")+fmt(s.tokens)+uiText("，平均每条 ")+fmt(Math.round(s.tokens/s.known))+" Token。":"");
     const profile=box("cardProfile",scope,trend(s,t));
-    const peak=count("单日最多新建",t.peakDay?fmt(t.peak)+" 条":"—",t.peakDay||(s.sessions?"日期未知":"暂无会话"));
-    peak.title="按北京时间统计有创建日期的会话，并列时显示最近一天。";
+    const peak=count(uiText("单日最多新建"),t.peakDay?fmt(t.peak)+uiText(" 条"):"—",t.peakDay||(s.sessions?uiText("日期未知"):uiText("暂无会话")));
+    peak.title=uiText("按北京时间统计有创建日期的会话，并列时显示最近一天。");
     const speed=outputSpeed(s.outputRate);
     const primary=speed?.parts[0];
-    const throughput=Object.hasOwn(s,"outputRate")?count(primary?.label==="正文"?"24h 输出速度":"24h 整轮速度",
-      primary?(primary.label==="正文"&&!primary.number.startsWith("<")?"≈":"")+primary.number+" tok/s":"—",primary?(s.outputRate.messages?"近 24h · "+fmt(s.outputRate.messages)+" 条":fmt(s.outputRate.turns)+" 轮 · 含等待"):"暂无有效样本"):null;
+    const throughput=Object.hasOwn(s,"outputRate")?count(primary?.label===uiText("正文")?uiText("24h 输出速度"):uiText("24h 整轮速度"),
+      primary?(primary.label===uiText("正文")&&!primary.number.startsWith("<")?"≈":"")+primary.number+" tok/s":"—",primary?(s.outputRate.messages?uiText("近 24h · ")+fmt(s.outputRate.messages)+uiText(" 条"):fmt(s.outputRate.turns)+uiText(" 轮 · 含等待")):uiText("暂无有效样本")):null;
     if(throughput){
-      throughput.title=speed?.detail||"近 24 小时没有可配对的输出计数与耗时。";
+      throughput.title=speed?.detail||uiText("近 24 小时没有可配对的输出计数与耗时。");
       throughput.setAttribute("aria-label",throughput.title);
-      if(t.peakDay)scope.title="单日最多新建 "+fmt(t.peak)+" 条 · "+t.peakDay+"。"+peak.title;
+      if(t.peakDay)scope.title=uiText("单日最多新建 ")+fmt(t.peak)+uiText(" 条 · ")+t.peakDay+"。"+peak.title;
     }
     const metrics=box("cardMeasures",amount,throughput||peak,
-      count("数据占用",size(s.bytes),s.bytes==null?"未读取":"占全部 "+ratio(s.bytes,bytes)));
-    const timing=box("cardTiming",label("首次新建 "+(t.first||"—")),
-      label("最近新建 "+(t.latest||"—")),label("日期未知 "+fmt(t.unknown)+" 条"));
+      count(uiText("数据占用"),size(s.bytes),s.bytes==null?uiText("未读取"):uiText("占全部 ")+ratio(s.bytes,bytes)));
+    const timing=box("cardTiming",label(uiText("首次新建 ")+(t.first||"—")),
+      label(uiText("最近新建 ")+(t.latest||"—")),label(uiText("日期未知 ")+fmt(t.unknown)+uiText(" 条")));
     return [profile,metrics,timing];
   }
   const panels=new Map();
@@ -245,7 +246,7 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
       pane.hidden=!active;
       const speedDetail=card.querySelector(".speedDetail");
       if(speedDetail)speedDetail.hidden=!active;
-      toggle.textContent=active?"收起"+text:text;
+      toggle.textContent=active?uiText("收起")+text:text;
       toggle.setAttribute("aria-expanded",String(active));
       if(active===wasOpen)continue;
       if(active){expanded.add(key);open?.();}
@@ -287,23 +288,23 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
   function extras(s){
     const {id}=s;
     if(id==="codex"&&!project.activity)return box("clientExtra",project.stats);
-    const caption=h("h4","","最近新增"),summary=box("activitySummary");
+    const caption=h("h4","",uiText("最近新增")),summary=box("activitySummary");
     function showProject(name,rows){
-      if(!name){caption.textContent="最近新增";summary.replaceChildren(latest);return;}
-      caption.textContent="所选项目";
+      if(!name){caption.textContent=uiText("最近新增");summary.replaceChildren(latest);return;}
+      caption.textContent=uiText("所选项目");
       const title=h("strong","clip",name);title.title=name;
-      summary.replaceChildren(box("activityLatest selectedProject",title,label(fmt(rows.length)+" 条会话")));
+      summary.replaceChildren(box("activityLatest selectedProject",title,label(fmt(rows.length)+uiText(" 条会话"))));
     }
     const detail=id==="codex"?{pane:project.activity}:id==="dsh"?dshActivity(ui,context,snapshot,showProject,project.directoryRead):sessionActivity(ui,s,snapshot);
-    const text=id==="codex"||id==="dsh"?"项目动态":"会话动态";
+    const text=id==="codex"||id==="dsh"?uiText("项目动态"):uiText("会话动态");
     const toggle=button(text,()=>toggleActivity(id),"deckLink");
     detail.pane.id=id+"Activity";
     toggle.setAttribute("aria-controls",detail.pane.id);
     panels.set(id,{...detail,toggle,text});
-    if(id==="codex")return box("clientExtra activityFooter projectFooter",box("line",h("h4","","项目与协作"),toggle),project.stats);
+    if(id==="codex")return box("clientExtra activityFooter projectFooter",box("line",h("h4","",uiText("项目与协作")),toggle),project.stats);
     const last=s.days.filter(row=>row.day&&row.sessions>0).sort((a,b)=>b.day.localeCompare(a.day))[0];
-    const latest=last?box("activityLatest",h("time","",last.day),label("新建"),h("strong","",fmt(last.sessions)),label("条会话")):
-      box("activityLatest",label(s.unknown_date?"没有可确认的会话日期":"暂无新增会话"));
+    const latest=last?box("activityLatest",h("time","",last.day),label(uiText("新建")),h("strong","",fmt(last.sessions)),label(english&&last.sessions===1?"session":uiText("条会话"))):
+      box("activityLatest",label(s.unknown_date?uiText("没有可确认的会话日期"):uiText("暂无新增会话")));
     summary.append(latest);
     return box("clientExtra activityFooter",box("line",caption,toggle),summary);
   }
@@ -315,16 +316,16 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
       card.classList.add("cloudSlot");
       const cloud=box("cloudArt");
       cloud.innerHTML='<svg viewBox="0 0 260 140" fill="none" aria-hidden="true"><path d="M12 70h236M130 9v122" stroke="#bfc3bb" stroke-dasharray="3 5"/><ellipse cx="130" cy="70" rx="99" ry="37" transform="rotate(-17 130 70)" stroke="#b7bcb2"/><ellipse cx="130" cy="70" rx="71" ry="30" transform="rotate(23 130 70)" stroke="#c7cbbf" stroke-dasharray="3 4"/><circle cx="51" cy="111" r="3" fill="#80837c"/><circle cx="210" cy="28" r="4" fill="#fa621c"/><path d="M105 87a13 13 0 0 1-1-26 19 19 0 0 1 36-3 15 15 0 1 1 8 29Z" stroke="#62665d" fill="#fafbf8" stroke-width="1.5"/><path d="M119 71h18m-9-9v18" stroke="#a4a79c" stroke-width="1.5"/></svg>';
-      card.append(nameplate(id,"missing","未接入"),box("cloudBody",box("",h("h4","","等待连接数据源"),
-        label("接入后显示会话、活动与用量。")),cloud),box("clientExtra",label("暂不计入总览和客户端对比")));
+      card.append(nameplate(id,"missing",uiText("未接入")),box("cloudBody",box("",h("h4","",uiText("等待连接数据源")),
+        label(uiText("接入后显示会话、活动与用量。"))),cloud),box("clientExtra",label(uiText("暂不计入总览和客户端对比"))));
       return card;
     }
     const state=s?.state||"unavailable";
-    card.append(nameplate(id,state,{partial:"部分记录",missing:"未接入",unavailable:"不可读",ready:"已读取"}[state]));
+    card.append(nameplate(id,state,{partial:uiText("部分记录"),missing:uiText("未接入"),unavailable:uiText("不可读"),ready:uiText("已读取")}[state]));
     const hasData=readable(s)&&(state==="ready"||s.sessions>0);
     if(!hasData){
-      card.append(box("cardBlank",h("h4","","暂无可读的会话记录"),label("无法统计会话数和 Token 用量。")));
-      if(id!=="codex"&&!historyClients[id])card.append(box("clientExtra",link("检查来源",board("protection",{agent:id}),"deckLink")));
+      card.append(box("cardBlank",h("h4","",uiText("暂无可读的会话记录")),label(uiText("无法统计会话数和 Token 用量。"))));
+      if(id!=="codex"&&!historyClients[id])card.append(box("clientExtra",link(uiText("检查来源"),board("protection",{agent:id}),"deckLink")));
     }else card.append(...facts(s,measures.get(id)));
     if(id==="codex"||hasData)card.append(extras(s||{id}));
     const detail=panels.get(id);
@@ -332,7 +333,7 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
       detail.pane.hidden=true;
       const speed=outputSpeed(s?.outputRate);
       if(speed?.parts.length===2){
-        const more=box("speedDetail",box("line",label("近 24h 整轮速度 · "+fmt(s.outputRate.turns)+" 轮 · 含等待"),
+        const more=box("speedDetail",box("line",label(uiText("近 24h 整轮速度 · ")+fmt(s.outputRate.turns)+uiText(" 轮 · 含等待")),
           h("strong","",speed.parts[1].number+" tok/s")));
         more.hidden=true;
         more.title=speed.detail;
@@ -366,14 +367,14 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
     syncActivity();
   }
   const add=button("",catalog,"deckAdd plusIcon");
-  add.title="添加卡片";
+  add.title=uiText("添加卡片");
   add.setAttribute("aria-label",add.title);
-  const back=button("返回管理",()=>{configure();add.focus();},"quiet");
-  const management=box("deckSettingsTitle",h("strong","","管理卡片"),add);
-  const additions=box("deckSettingsTitle",h("strong","","添加卡片"),back);
+  const back=button(uiText("返回管理"),()=>{configure();add.focus();},"quiet");
+  const management=box("deckSettingsTitle",h("strong","",uiText("管理卡片")),add);
+  const additions=box("deckSettingsTitle",h("strong","",uiText("添加卡片")),back);
   function apply(key){
     try{localStorage.setItem(layoutKey,JSON.stringify(layout));status.textContent="";}
-    catch{status.textContent="仅在当前页面生效";}
+    catch{status.textContent=uiText("仅在当前页面生效");}
     draw();configure(key);
   }
   function catalog(){
@@ -381,7 +382,7 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
     settings.replaceChildren(additions,choices);
     for(const item of layout){
       const name=names[item.id];
-      const action=button([box("addIdentity",glyph(item.id),name),h("span","",item.hidden?"＋ 添加":"已显示")],()=>{
+      const action=button([box("addIdentity",glyph(item.id),name),h("span","",item.hidden?uiText("＋ 添加"):uiText("已显示"))],()=>{
         item.hidden=false;
         apply();
         manager.open=false;
@@ -392,17 +393,17 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
       action.disabled=!item.hidden;
       choices.append(action);
     }
-    if(layout.every(item=>!item.hidden))choices.append(label("现有卡片已全部显示。可在「管理卡片」中调整顺序和显示状态。"));
+    if(layout.every(item=>!item.hidden))choices.append(label(uiText("现有卡片已全部显示。可在「管理卡片」中调整顺序和显示状态。")));
     back.focus({preventScroll:true});
   }
   function configure(focus){
     settings.replaceChildren(management);
-    settings.append(label("调整宽度会收起该卡片，展开动态时始终占满整行。"));
+    settings.append(label(uiText("调整宽度会收起该卡片，展开动态时始终占满整行。")));
     for(const [index,item] of layout.entries()){
       const check=h("input");check.type="checkbox";check.checked=!item.hidden;
       check.disabled=check.checked&&layout.filter(i=>!i.hidden).length===1;
       check.onchange=()=>{item.hidden=!check.checked;apply(item.id+"show");};
-      const size=button(item.wide?"改为半行":"占满整行",()=>{
+      const size=button(item.wide?uiText("改为半行"):uiText("占满整行"),()=>{
         if(compact)for(const id of panels.keys())if(id!==single)collapsed.add(id);
         compact=false;
         collapsed.add(item.id);
@@ -410,11 +411,11 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
         item.wide=!item.wide;
         apply(item.id+"width");
       },"deckSize");
-      size.setAttribute("aria-label",names[item.id]+" 宽度，"+size.textContent);
+      size.setAttribute("aria-label",names[item.id]+uiText(" 宽度，")+size.textContent);
       const controls=[size];
       for(const delta of [-1,1]){
         const target=index+delta;
-        const move=button(delta===-1?"上移":"下移",()=>{
+        const move=button(delta===-1?uiText("上移"):uiText("下移"),()=>{
           [layout[index],layout[target]]=[layout[target],layout[index]];apply(item.id+"show");
         },"quiet");
         move.setAttribute("aria-label",names[item.id]+move.textContent);
@@ -423,7 +424,7 @@ export function agentCards({h,box,label,button,link,board,fmt,short,size,agentNa
       check.dataset.focus=item.id+"show";size.dataset.focus=item.id+"width";
       settings.append(box("deckControl",h("label","",check,names[item.id]),...controls));
     }
-    settings.append(box("line",button("恢复默认布局",()=>{layout.splice(0,layout.length,...ids.map(id=>({id})));apply(ids[0]+"show");}),status));
+    settings.append(box("line",button(uiText("恢复默认布局"),()=>{layout.splice(0,layout.length,...ids.map(id=>({id})));apply(ids[0]+"show");}),status));
     if(focus)settings.querySelector('[data-focus="'+focus+'"]')?.focus({preventScroll:true});
   }
   manager.onkeydown=e=>{

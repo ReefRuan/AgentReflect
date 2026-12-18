@@ -1,3 +1,4 @@
+import {uiText} from "./locale.js";
 const DAY=86400000;
 const iso=t=>new Date(t).toISOString().slice(0,10);
 const valid=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&iso(Date.parse(d))===d;
@@ -88,21 +89,21 @@ export function filterStrip({h,box,button,agentNames},scope,snapshot,apply){
   const {agent,range}=scope;
   const today=iso(snapshot.data.updated+8*3600000);
   const strip=box("scopeStrip");
-  strip.setAttribute("role","group");strip.setAttribute("aria-label","全局筛选");
+  strip.setAttribute("role","group");strip.setAttribute("aria-label",uiText("全局筛选"));
   const select=h("select","scopeAgent");
-  select.setAttribute("aria-label","Agent 类型");
-  select.add(new Option("全部 Agent",""));
-  for(const [id,title] of Object.entries(agentNames))if(snapshot.data.sources.some(s=>s.id===id)||agent===id)select.add(new Option("Agent 类型 = "+title,id));
+  select.setAttribute("aria-label",uiText("Agent 类型"));
+  select.add(new Option(uiText("全部 Agent"),""));
+  for(const [id,title] of Object.entries(agentNames))if(snapshot.data.sources.some(s=>s.id===id)||agent===id)select.add(new Option(uiText("Agent 类型 = ")+title,id));
   select.value=agent;
   select.onchange=()=>apply({agent:select.value},".scopeAgent");
   const remove=button("×",()=>apply({agent:""},".scopeAgent"),"removeAgent");
-  remove.hidden=!agent;remove.setAttribute("aria-label","清除 Agent 筛选");
+  remove.hidden=!agent;remove.setAttribute("aria-label",uiText("清除 Agent 筛选"));
   const dates=box("scopeDates");
   const when=h("output","scopeWhen");
   const start=h("input"),end=h("input");
   const first=snapshot.frames.daily_activity.rows.reduce((d,r)=>r.day&&r.day<d?r.day:d,today);
   const last=range?.toDay||today;
-  for(const [el,name] of [[start,"开始日期"],[end,"结束日期"]]){
+  for(const [el,name] of [[start,uiText("开始日期")],[end,uiText("结束日期")]]){
     el.type="date";el.setAttribute("aria-label",name);el.max=today;
     el.onchange=()=>{
       if(!el.value){apply({range:null},".scopeStart");return;}
@@ -116,32 +117,32 @@ export function filterStrip({h,box,button,agentNames},scope,snapshot,apply){
   function preview(value){
     start.value=value?.fromDay||"";end.value=value?.toDay||"";
     if(start.parentElement){
-      start.previousElementSibling.textContent=value?.fromDay||"开始日期";
-      end.previousElementSibling.textContent=value?.toDay||"结束日期";
+      start.previousElementSibling.textContent=value?.fromDay||uiText("开始日期");
+      end.previousElementSibling.textContent=value?.toDay||uiText("结束日期");
     }
-    when.textContent=value?((Date.parse(value.toDay)-Date.parse(value.fromDay))/DAY+1)+" 天":"全部时间";
+    when.textContent=value?((Date.parse(value.toDay)-Date.parse(value.fromDay))/DAY+1)+uiText(" 天"):uiText("全部时间");
     dates.classList.toggle("active",!!value);
   }
   const clear=button("×",()=>apply({range:null},".scopeStart"),"removeDates");
-  clear.hidden=!range;clear.setAttribute("aria-label","清除时间范围");
+  clear.hidden=!range;clear.setAttribute("aria-label",uiText("清除时间范围"));
   const dateField=(el,title)=>{
     const text=h("span","scopeDateText");
     const field=h("label","scopeDate",text,el);
     field.title=title;
     return field;
   };
-  dates.append(dateField(start,"开始日期"),h("span","","至"),dateField(end,"结束日期"),when,clear);
+  dates.append(dateField(start,uiText("开始日期")),h("span","",uiText("至")),dateField(end,uiText("结束日期")),when,clear);
   preview(range);
   const shortcuts=box("scopeQuick");
   for(const n of [7,30,90]){
     const fromDay=iso(Date.parse(today)-(n-1)*DAY);
-    const b=button("近 "+n+" 天",()=>apply({range:{fromDay,toDay:today}},'.scopeQuick [data-days="'+n+'"]'));
+    const b=button(uiText("近 ")+n+uiText(" 天"),()=>apply({range:{fromDay,toDay:today}},'.scopeQuick [data-days="'+n+'"]'));
     b.dataset.days=n;b.setAttribute("aria-pressed",String(last===today&&range?.fromDay===fromDay));
     shortcuts.append(b);
   }
-  const reset=button("重置",()=>apply({agent:"",range:null},".scopeAgent"),"scopeReset");
+  const reset=button(uiText("重置"),()=>apply({agent:"",range:null},".scopeAgent"),"scopeReset");
   reset.disabled=!agent&&!range;
-  strip.append(h("strong","scopeLabel","筛选"),box("scopeClient",select,remove),dates,shortcuts,reset);
+  strip.append(h("strong","scopeLabel",uiText("筛选")),box("scopeClient",select,remove),dates,shortcuts,reset);
   strip.dataset.client=agent;
   return {strip,preview};
 }

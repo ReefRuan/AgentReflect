@@ -1,8 +1,12 @@
 # Agent Reflect Kit · ARK
 
+[![哔哩哔哩](assets/readme/bilibili.svg)](https://space.bilibili.com/2869626) [![GitHub](assets/readme/github.svg)](https://github.com/ReefRuan) [![交流群](assets/readme/qq-group.svg)](https://qm.qq.com/q/TpFfZHWfw4)　欢迎 ⭐ Star 支持
+
+**简体中文** · [English](README.en.md)
+
 **ARK 是一个本地 Agent 数据平台，提供一张你和 Agent 都能看的统计看板。**
 
-[**安装指南**](docs/INSTALL.md)　·　[下载正式版 ZIP](https://github.com/ReefRuan/AgentReflect/releases)　·　[完整安装提示词](docs/prompts/INSTALL.md)
+[**↓ 复制这段提示词，发给 Agent 帮你安装**](#安装与首次运行)　·　[手动安装指南](docs/INSTALL.md)　·　[下载正式版 ZIP](https://github.com/ReefRuan/AgentReflect/releases)
 
 <!-- 安装 Agent 请先读 docs/INSTALL.md 和 docs/prompts/INSTALL.md。默认取正式版便携包。缺少匹配包时停止，不自动编译。 -->
 
@@ -27,19 +31,18 @@
 
 选一个项目，打开**协作分析**，看看谁给谁派了任务，哪些 Agent 在同时工作。
 
-*——哦，光是「看板开发」这一个会话，就叫来了 32 个 Luna 子 Agent。真是个 Mega Swarm 啊！*
+*——哦，光是「看板开发」这一个会话，就叫来了 32 个 Luna 子 Agent。* 谁在 *Mega Swarm*？
 
 [![项目的协作结构、模型构成、时间线与协作强度](assets/readme/02b-collaboration.webp)](assets/readme/02b-collaboration.webp)
 
-图中的 **164** 是项目累计的会话记录数。
-
 ## 安装与首次运行
 
-**让 Agent 帮你安装**　把下面这句话发给能操作你电脑的 Agent。
+把下面这段话复制给能操作你电脑的 Agent。
 
-> 请按这个仓库的 `docs/INSTALL.md` 帮我安装 Agent Reflect。下载并校验适合本机的正式版 ZIP，解压启动后告诉我访问地址。不要编译源码。
->
-> https://github.com/ReefRuan/AgentReflect
+```text
+请按这个仓库的 docs/INSTALL.md 帮我安装 Agent Reflect。下载并校验适合本机的正式版 ZIP，解压启动后告诉我访问地址。不要编译源码。
+https://github.com/ReefRuan/AgentReflect
+```
 
 <details>
 <summary><strong>展开安装提示词，复制给本机 Agent</strong></summary>

@@ -246,3 +246,7 @@ a:hover,button:hover:not(:disabled){color:var(--ember)}
 .activityDetail:focus{outline:none;box-shadow:inset 0 2px var(--signal)}
 
 :where(input,textarea)::placeholder{color:var(--skin-secondary,GrayText);opacity:1}
+
+:host(:lang(en)) .projectTable thead th:last-child{width:218px}
+:host(:lang(en)) .projectActions{gap:4px}
+:host(:lang(en)) .projectTable th{white-space:normal}

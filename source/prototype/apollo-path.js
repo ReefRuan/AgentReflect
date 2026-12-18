@@ -1,3 +1,4 @@
+import {uiText} from "./locale.js";
 // The source key and selected skill are shareable. Scroll and disclosure state
 // are per visit, so looking at another source cannot overwrite an older return.
 export function preservePath(host, q, active) {
@@ -57,7 +58,7 @@ export function preservePath(host, q, active) {
     if((active&&(skill||tool))||(!active&&key)) {
       const info=document.createElement("p");
       info.className="missingTarget";
-      info.textContent="原先选中的证据已不在当前范围。请核对来源或重新选择。";
+      info.textContent=uiText("原先选中的证据已不在当前范围。请核对来源或重新选择。");
       host.querySelector(".pContent").prepend(info);
     }
     return;

@@ -1,8 +1,9 @@
+import {uiText} from "./locale.js";
 // Derive structure from explicit parent links. No inference from names or timestamps.
 export function distribution({el,box,note,link,btn},roots,kids,parentLink,q,frames){
   const panel=box("distribution");
-  if(!roots.length){panel.append(note("当前范围没有主对话。可勾选显示已归档对话。"));return panel;}
-  const models=new Map(frames.model_distribution.rows.map(m=>[m.model||"未记录型号",m]));
+  if(!roots.length){panel.append(note(uiText("当前范围没有主对话。可勾选显示已归档对话。")));return panel;}
+  const models=new Map(frames.model_distribution.rows.map(m=>[m.model||uiText("未记录型号"),m]));
   const branches=new Map(frames.branch_stats.rows.map(row=>[row.session,row]));
   const rows=roots.map(root=>{
     const {depth,descendants:count,outside_count:outside,children:direct}=branches.get(root.id);
@@ -17,8 +18,8 @@ export function distribution({el,box,note,link,btn},roots,kids,parentLink,q,fram
   }
   const ranked=box("branchRank");
   const order=el("select","branchOrder");
-  order.setAttribute("aria-label","协作分布排序");
-  for(const [field,name] of [["count","子 Agent 总数"],["depth","最深层级"],["outside","跨目录数量"]])order.add(new Option(name,field));
+  order.setAttribute("aria-label",uiText("协作分布排序"));
+  for(const [field,name] of [["count",uiText("子 Agent 总数")],["depth",uiText("最深层级")],["outside",uiText("跨目录数量")]])order.add(new Option(name,field));
   order.value=["depth","outside"].includes(q.get("rank"))?q.get("rank"):"count";
   const max=Math.max(...rows.map(r=>r.count));
   function draw(){
@@ -29,8 +30,8 @@ export function distribution({el,box,note,link,btn},roots,kids,parentLink,q,fram
       const dest=new URL(parentLink(r.root),location.href);
       dest.searchParams.set("rank",order.value);
       dest.searchParams.set("section","agents");
-      ranked.append(link([box("branchName",name,el("small","",r.root.archived?"已归档 · ":"",r.root.model||"未记录型号")),
-        box("branchMeter",track(r.direct,r.count-r.direct,max),el("small","","直接 "+r.direct+" · 间接 "+(r.count-r.direct))),
+      ranked.append(link([box("branchName",name,el("small","",r.root.archived?uiText("已归档 · "):"",r.root.model||uiText("未记录型号"))),
+        box("branchMeter",track(r.direct,r.count-r.direct,max),el("small","",uiText("直接 ")+r.direct+uiText(" · 间接 ")+(r.count-r.direct))),
         el("b","",r.count),el("span","",r.depth),el("span","",r.outside)],dest.href,"branchResult"));
     }
   }
@@ -42,18 +43,18 @@ export function distribution({el,box,note,link,btn},roots,kids,parentLink,q,fram
   const inventory=[...models].sort((a,b)=>b[1].main+b[1].child-a[1].main-a[1].child);
   const maxModel=inventory[0][1].main+inventory[0][1].child;
   const total=rows.reduce((n,r)=>n+r.count,0);
-  panel.append(box("distTitle",el("h2","","委派分布"),order),
-    note(roots.length+" 条主对话中 "+rows.filter(r=>r.count).length+" 条有委派，共 "+total+" 个子 Agent。选择对话查看委派树。"),
-    box("distLayout",box("",box("branchColumns",["主对话","直接 / 间接委派","总数","层级","跨目录"].map(t=>el("span","",t))),ranked),
-      box("modelProfile",el("h3","","模型分布"),note("按会话记录数统计，含所有层级。"),
+  panel.append(box("distTitle",el("h2","",uiText("委派分布")),order),
+    note(roots.length+uiText(" 条主对话中 ")+rows.filter(r=>r.count).length+uiText(" 条有委派，共 ")+total+uiText(" 个子 Agent。选择对话查看委派树。")),
+    box("distLayout",box("",box("branchColumns",[uiText("主对话"),uiText("直接 / 间接委派"),uiText("总数"),uiText("层级"),uiText("跨目录")].map(t=>el("span","",t))),ranked),
+      box("modelProfile",el("h3","",uiText("模型分布")),note(uiText("按会话记录数统计，含所有层级。")),
         inventory.map(([name,m])=>box("modelBand",el("strong","",name),track(m.main,m.child,maxModel),
-          el("small","","主会话 "+m.main+" · 子 Agent "+m.child))))));
+          el("small","",uiText("主会话 ")+m.main+uiText(" · 子 Agent ")+m.child))))));
   return panel;
 }
 
 export function toolProfile({el,box,btn,note},tools){
   const panel=box("toolProfile");
-  if(!tools.size)return box("toolProfile",note("暂无工具调用记录"));
+  if(!tools.size)return box("toolProfile",note(uiText("暂无工具调用记录")));
   let field="count";
   const list=box("toolBands");
   const controls=box("toolSwitch");
@@ -68,16 +69,16 @@ export function toolProfile({el,box,btn,note},tools){
         const bar=el("i");bar.style.width=n*100/max+"%";track.append(bar);
       }
       const title=el("span","",name);title.title=name;
-      list.append(box("toolBand",title,track,el("b","",t.count+" 次"),el("small","",t.failed==null?"失败数未知":t.failed+" 次明确失败")));
+      list.append(box("toolBand",title,track,el("b","",t.count+uiText(" 次")),el("small","",t.failed==null?uiText("失败数未知"):t.failed+uiText(" 次明确失败"))));
     }
   }
-  for(const [key,name] of [["count","调用量"],["failed","明确失败"]]){
+  for(const [key,name] of [["count",uiText("调用量")],["failed",uiText("明确失败")]]){
     const control=btn(name,()=>{field=key;draw();},"");
     control.dataset.field=key;controls.append(control);
   }
   draw();
-  panel.append(box("distTitle",el("h3","","工具使用分布"),controls),list,
-    note("按所选指标独立缩放，橙色标出明确失败。"+(tools.size>6?"显示前 6 项。":"")));
+  panel.append(box("distTitle",el("h3","",uiText("工具使用分布")),controls),list,
+    note(uiText("按所选指标独立缩放，橙色标出明确失败。")+(tools.size>6?uiText("显示前 6 项。"):"")));
   return panel;
 }
 
@@ -90,7 +91,7 @@ export function skillPairs({el,box,note,link,btn},pairs,skills,parentLink){
   const marks=box("pairRanks"),proof=box("pairEvidence");
   function select(pair,index){
     for(const [i,node] of [...marks.children].entries())node.setAttribute("aria-pressed",String(index===i));
-    proof.replaceChildren(el("strong","","共同读取 · "+pair.count+" 个会话"));
+    proof.replaceChildren(el("strong","",uiText("共同读取 · ")+pair.count+uiText(" 个会话")));
     const [first,second]=pair.names;
     const matches=new Set(skills.get(second).map(hit=>hit.s));
     for(const {s} of skills.get(first)){
@@ -115,8 +116,8 @@ export function skillPairs({el,box,note,link,btn},pairs,skills,parentLink){
     if(focus?.startsWith("pair:"+JSON.stringify(pair.names)+":"))selected=i;
   }
   if(selected>=0)select(sorted[selected],selected);
-  else proof.append(note("选择一组 Skill 查看对应会话。"));
-  panel.append(el("h3","","Skill 共同读取"),note(pairs.coverage.multiple_sessions+" 个会话读取过多种 Skill · 按会话数排序，最多显示 8 组。共同读取不代表联合使用。"),
+  else proof.append(note(uiText("选择一组 Skill 查看对应会话。")));
+  panel.append(el("h3","",uiText("Skill 共同读取")),note(pairs.coverage.multiple_sessions+uiText(" 个会话读取过多种 Skill · 按会话数排序，最多显示 8 组。共同读取不代表联合使用。")),
     box("pairLayout",marks,proof));
   return panel;
 }
@@ -126,15 +127,15 @@ export function lifecycle({el,box,btn,note,link},roots,kids,parentLink,q,frames)
   const byId=new Map(roots.map(s=>[s.id,s]));
   const records=frames.lifecycle.rows.map(r=>({...byId.get(r.session),...r}));
   const pane=box("lifePane");
-  if(!records.length){pane.append(note("当前没有同时具备创建和更新记录的主会话。"));return pane;}
+  if(!records.length){pane.append(note(uiText("当前没有同时具备创建和更新记录的主会话。")));return pane;}
   const hour=3600000;
   const date=t=>new Date(t).toLocaleDateString("sv-SE");
   const stamp=t=>new Date(t).toLocaleString("sv-SE").slice(0,16);
   const start=records[0].created,end=records.reduce((max,s)=>Math.max(max,s.updated),start);
   const position=t=>100*(t-start)/Math.max(1,end-start);
-  const bands=[["全部",0,Infinity],["不足 1 小时",0,1],["1 小时至不足 1 天",1,24],["1 天至不足 7 天",24,168],["7 天及以上",168,Infinity]];
+  const bands=[[uiText("全部"),0,Infinity],[uiText("不足 1 小时"),0,1],[uiText("1 小时至不足 1 天"),1,24],[uiText("1 天至不足 7 天"),24,168],[uiText("7 天及以上"),168,Infinity]];
   const controls=box("lifeBands"),lines=box("lifeLines");
-  const axis=box("lifeAxis",el("strong","","主会话 / 记录模型"),box("lifeDates",date(start),el("span","",date(end))),el("span","","跨度"),el("span","","直接委派"));
+  const axis=box("lifeAxis",el("strong","",uiText("主会话 / 记录模型")),box("lifeDates",date(start),el("span","",date(end))),el("span","",uiText("跨度")),el("span","",uiText("直接委派")));
   const bucket=Number(q.get("span"));
   const initial=bands[bucket]?bucket:0;
   function paint(i){
@@ -146,16 +147,16 @@ export function lifecycle({el,box,btn,note,link},roots,kids,parentLink,q,frames)
       if(hours<low||hours>=high)continue;
       const strip=el("i");
       strip.style.left=position(s.created)+"%";strip.style.width=(position(s.updated)-position(s.created))+"%";
-      const duration=hours>=24?(hours/24).toFixed(1)+" 天":hours>=1?hours.toFixed(1)+" 小时":Math.floor(hours*60)+" 分钟";
+      const duration=hours>=24?(hours/24).toFixed(1)+uiText(" 天"):hours>=1?hours.toFixed(1)+uiText(" 小时"):Math.floor(hours*60)+uiText(" 分钟");
       const dest=new URL(parentLink(s),location.href);
       dest.searchParams.set("life","1");dest.searchParams.set("span",i);
-      const entry=link([box("branchName",el("strong","",s.name),el("small","",s.archived?"已归档 · ":"",s.model||"型号未知")),
+      const entry=link([box("branchName",el("strong","",s.name),el("small","",s.archived?uiText("已归档 · "):"",s.model||uiText("型号未知"))),
         box("lifeStrip",strip),duration,el("b","",s.children)],dest.href,"lifeLine");
       entry.title=s.name+" · "+stamp(s.created)+" — "+stamp(s.updated);
-      entry.setAttribute("aria-label",entry.title+" · 直接委派 "+s.children);
+      entry.setAttribute("aria-label",entry.title+uiText(" · 直接委派 ")+s.children);
       lines.append(entry);
     }
-    if(!lines.childElementCount)lines.append(note("此跨度没有匹配记录。"));
+    if(!lines.childElementCount)lines.append(note(uiText("此跨度没有匹配记录。")));
   }
   bands.forEach(([name,low,high],i)=>{
     const count=records.filter(s=>s.span_ms>=low*hour&&s.span_ms<high*hour).length;
@@ -167,7 +168,7 @@ export function lifecycle({el,box,btn,note,link},roots,kids,parentLink,q,frames)
     controls.append(b);
   });
   paint(initial);
-  pane.append(note("按本地创建时间排序 · 从创建到最后更新，含空闲间隔。"+frames.lifecycle.coverage.invalid_times+" 条时间缺失或异常，未绘入。"),
+  pane.append(note(uiText("按本地创建时间排序 · 从创建到最后更新，含空闲间隔。")+frames.lifecycle.coverage.invalid_times+uiText(" 条时间缺失或异常，未绘入。")),
     controls,axis,lines);
   return pane;
 }

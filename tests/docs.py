@@ -10,7 +10,15 @@ docs = ROOT / ("app/docs" if portable else "docs")
 source = ROOT / ("app/server" if portable else "source")
 files = [ROOT / "README.md", *docs.rglob("*.md")]
 if not portable:
-    files.append(ROOT / "portable/README.md")
+    files.extend([ROOT / "portable/README.md", ROOT / "README.en.md"])
+    zh = (ROOT / "README.md").read_text(encoding="utf-8")
+    en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+    assert "[English](README.en.md)" in zh and "[简体中文](README.md)" in en
+    images = r"assets/readme/(?:en/)?[a-z0-9-]+\.webp"
+    zh_images, en_images = re.findall(images, zh), re.findall(images, en)
+    assert len(set(zh_images)) == 7 and all("/en/" not in path for path in zh_images)
+    assert en_images == [path.replace("readme/", "readme/en/") for path in zh_images]
+    assert all((ROOT / path).is_file() for path in zh_images + en_images)
 for file in files:
     text = file.read_text(encoding="utf-8")
     assert text.count("```") % 2 == 0, file

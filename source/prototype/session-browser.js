@@ -1,3 +1,4 @@
+import {uiCount,uiText} from "./locale.js";
 import {bindDatasets} from "./board-datasets.js";
 import {sessionUsage} from "./session-usage.js";
 import {sessionIdentity} from "./branch-models.js";
@@ -15,18 +16,18 @@ export function sessionRail(ui,data,top,kids,{onSelect,open,href,selected,hint})
   try{saved=JSON.parse(sessionStorage.getItem(key))||{};}catch{}
   const expanded=new Set(Array.isArray(saved.expanded)?saved.expanded:[]);
   search.type="search";
-  search.placeholder="搜索对话名称、曾用名或模型";
+  search.placeholder=uiText("搜索对话名称、曾用名或模型");
   search.setAttribute("aria-label",search.placeholder);
-  const empty=note("没有匹配的对话，请换个名称或模型试试。");
+  const empty=note(uiText("没有匹配的对话，请换个名称或模型试试。"));
   const rail=el("aside","sessionRail",box("sessionFilter",search),hint?note(hint):null,list,empty);
-  rail.setAttribute("aria-label","项目会话目录");
+  rail.setAttribute("aria-label",uiText("项目会话目录"));
   const fullDate=value=>{
     // The index may use sub-millisecond precision or a lowercase UTC suffix.
     const iso=String(value||"").replace(/z$/,"Z").replace(/\.(\d{1,9})(?=Z|[+-]|$)/,
       (_,digits)=>"."+digits.padEnd(3,"0").slice(0,3));
-    return Number.isFinite(Date.parse(iso))?new Date(iso).toLocaleString("sv-SE",{hour12:false}).slice(0,16):"时间未知";
+    return Number.isFinite(Date.parse(iso))?new Date(iso).toLocaleString("sv-SE",{hour12:false}).slice(0,16):uiText("时间未知");
   };
-  const detailTime=t=>Number.isFinite(t)?fullDate(new Date(t).toISOString()):"时间未知";
+  const detailTime=t=>Number.isFinite(t)?fullDate(new Date(t).toISOString()):uiText("时间未知");
   let lastOpened;
   const usageById=new Map();
   const rows=top.map((s,index)=>{
@@ -45,8 +46,8 @@ export function sessionRail(ui,data,top,kids,{onSelect,open,href,selected,hint})
     if(!total)number.classList.add("emptyCount");
     const names=s.nameHistory||[];
     const matched=el("small","matchedName");
-    if(s.pinned)title.prepend(el("span","pinMark","置顶 "));
-    if(s.archived)title.prepend(el("span","archiveMark","已归档"));
+    if(s.pinned)title.prepend(el("span","pinMark",uiText("置顶 ")));
+    if(s.archived)title.prepend(el("span","archiveMark",uiText("已归档")));
     const body=[box("railText",title,model,usage.badge,matched),box("railCount",number,el("time","",time(s)))];
     const row=href?link(body,href(s),"bubble"):btn(body,()=>onSelect(s),"bubble");
     row.dataset.target="@"+s.id;
@@ -64,16 +65,16 @@ export function sessionRail(ui,data,top,kids,{onSelect,open,href,selected,hint})
     function disclose(show){
       if(show&&!details.childElementCount){
         const field=(label,value)=>box("railField",el("span","",label),el("span","",value));
-        details.append(usage.panel,field("当前名称",s.name),field("创建",detailTime(s.created)),field("更新",detailTime(s.updated)),
-          field("模型",s.model||"未记录"),field("直接委派",count+" 个子 Agent"),field("间接委派",(total-count)+" 个子 Agent"),
-          el("h4","","历史名称"+(names.length?" · "+names.length:"")));
-        if(!names.length)details.append(note(s.nameHistory==null?"名称索引暂不可用":"索引中未见更早的名称"));
-        else details.append(...names.map(n=>box("formerName",el("span","",n.name),el("time","",fullDate(n.time)))),note("按索引记录时间排列，可能不完整。"));
+        details.append(usage.panel,field(uiText("当前名称"),s.name),field(uiText("创建"),detailTime(s.created)),field(uiText("更新"),detailTime(s.updated)),
+          field(uiText("模型"),s.model||uiText("未记录")),field(uiText("直接委派"),uiCount(count," 个子 Agent","subagent")),field(uiText("间接委派"),(total-count)+uiText(" 个子 Agent")),
+          el("h4","",uiText("历史名称")+(names.length?" · "+names.length:"")));
+        if(!names.length)details.append(note(s.nameHistory==null?uiText("名称索引暂不可用"):uiText("索引中未见更早的名称")));
+        else details.append(...names.map(n=>box("formerName",el("span","",n.name),el("time","",fullDate(n.time)))),note(uiText("按索引记录时间排列，可能不完整。")));
       }
       if(show)usage.fillMissing();
       details.hidden=!show;
       toggle.setAttribute("aria-expanded",String(show));
-      toggle.setAttribute("aria-label",(show?"收起":"展开")+s.name+"的详情与历史名称");
+      toggle.setAttribute("aria-label",(show?uiText("收起"):uiText("展开"))+s.name+uiText("的详情与历史名称"));
       if(show)expanded.add(s.id);else expanded.delete(s.id);
     }
     disclose(expanded.has(s.id));
@@ -98,7 +99,7 @@ export function sessionRail(ui,data,top,kids,{onSelect,open,href,selected,hint})
     for(const {item,row,matched,names,s} of rows){
       const old=term&&!matches(s.name)&&names.find(n=>matches(n.name));
       matched.hidden=!old;
-      matched.textContent=old?"曾用名 · "+old.name:"";
+      matched.textContent=old?uiText("曾用名 · ")+old.name:"";
       item.hidden=row.hidden=!!term&&!old&&!matches(s.name)&&!matches(s.model);
     }
     empty.hidden=rows.some(r=>!r.item.hidden);
@@ -125,7 +126,7 @@ export function sessionRail(ui,data,top,kids,{onSelect,open,href,selected,hint})
 export function sessionBrowser(ui,data,top,kids,q){
   const {el,box,btn,note,link,time,parentLink,actions}=ui;
   const preview=el("section","sessionPreview");
-  preview.setAttribute("aria-label","对话预览");
+  preview.setAttribute("aria-label",uiText("对话预览"));
   const {rail,rows,preferred,usageById}=sessionRail(ui,data,top,kids,{onSelect:select,open:()=>preview.querySelector(".openSession").click()});
   const screen=box("sessionBrowser",rail,preview);
   const selections=new Map();
@@ -147,26 +148,26 @@ export function sessionBrowser(ui,data,top,kids,q){
     }
     const title=el("h2","",s.name);
     title.setAttribute("aria-live","polite");
-    const open=link("进入会话",parentLink(s),"openSession");
+    const open=link(uiText("进入会话"),parentLink(s),"openSession");
     const detail=box("previewDetail");
     const last=data.handoff?.recent?.[s.id];
-    preview.replaceChildren(box("previewHead",box("",title,note(["对话预览",s.archived?"Codex · 已归档":"Codex",s.model||"模型未知","更新于 "+time(s)].join("  ·  "))),open));
+    preview.replaceChildren(box("previewHead",box("",title,note([uiText("对话预览"),s.archived?uiText("Codex · 已归档"):"Codex",s.model||uiText("模型未知"),uiText("更新于 ")+time(s)].join("  ·  "))),open));
     preview.append(detail);
     if(last){
       const task=data.handoff.tasks?.find(t=>t.id===last.id);
-      const summary=box("taskSummary",link((actions[last.action]||"更新")+" · "+last.title,ui.urls.work(last.id,last.rev)));
+      const summary=box("taskSummary",link((actions[last.action]||uiText("更新"))+" · "+last.title,ui.urls.work(last.id,last.rev)));
       if(task?.evidence||task?.next){
-        const details=el("details","taskContext",el("summary","","工单进展 · 包含其他协作者的记录"));
-        if(task.evidence)details.append(el("p","",link("最近依据 · r"+task.evidenceRev,ui.urls.work(last.id,task.evidenceRev))," "+task.evidence));
-        if(task.next)details.append(el("p","","下一步 · "+task.next));
+        const details=el("details","taskContext",el("summary","",uiText("工单进展 · 包含其他协作者的记录")));
+        if(task.evidence)details.append(el("p","",link(uiText("最近依据 · r")+task.evidenceRev,ui.urls.work(last.id,task.evidenceRev))," "+task.evidence));
+        if(task.next)details.append(el("p","",uiText("下一步 · ")+task.next));
         summary.append(details);
       }
-      preview.append(box("previewTask",note("最近工单"),summary));
+      preview.append(box("previewTask",note(uiText("最近工单")),summary));
     }
     // A default selection is speculative. Let the user switch boards before
     // opening a large transcript. Explicit selections still load immediately.
     if(initial&&!focus&&s.log_bytes>=16*1024*1024){
-      detail.replaceChildren(note("正在准备对话预览…"));
+      detail.replaceChildren(note(uiText("正在准备对话预览…")));
       previewTimer=setTimeout(()=>load(s,detail),350);
     }else load(s,detail);
   }
@@ -174,7 +175,7 @@ export function sessionBrowser(ui,data,top,kids,q){
     request?.abort();
     const controller=new AbortController();
     request=controller;
-    detail.replaceChildren(note("正在读取对话消息…"));
+    detail.replaceChildren(note(uiText("正在读取对话消息…")));
     try{
       const {data:result,frames,meta}=await queryProject({
         project:data.project,session:s.id,messages:1,...(q.get("archived")==="1"?{archived:"1"}:{})
@@ -185,21 +186,21 @@ export function sessionBrowser(ui,data,top,kids,q){
       const {transcript,transcriptError}=result;
       if(transcript&&(transcript.session!==s.id||transcript.project!==data.project))throw Error();
       render({row,frames,meta},detail);
-      const evidence=el("details","previewEvidence",el("summary","","执行记录与能力"),...detail.children);
+      const evidence=el("details","previewEvidence",el("summary","",uiText("执行记录与能力")),...detail.children);
       evidence.open=!transcript?.messages?.length;
       const segment=box("segment previewStats");
-      bindDatasets(segment,()=>({title:"分段词云",tables:[{name:"projects",document:true,label:"项目与会话文档"}],
-        hint:"从当前会话的消息分段提取关键词。数据目录仅展示来源说明。"}));
+      bindDatasets(segment,()=>({title:uiText("分段词云"),tables:[{name:"projects",document:true,label:uiText("项目与会话文档")}],
+        hint:uiText("从当前会话的消息分段提取关键词。数据目录仅展示来源说明。")}));
       detail.replaceChildren(segment,evidence);
       if(!transcript){
-        segment.append(note(transcriptError||"当前来源未提供对话正文，无法生成分段词云。"));
-        if(transcriptError)segment.append(btn("重新读取",()=>load(s,detail)));
+        segment.append(note(uiText(transcriptError)||uiText("当前来源未提供对话正文，无法生成分段词云。")));
+        if(transcriptError)segment.append(btn(uiText("重新读取"),()=>load(s,detail)));
         return;
       }
       if(!selections.has(s.id))selections.set(s.id,{});
       segmentView(ui,segment,transcript,selections.get(s.id),controller.signal);
     }catch{
-      if(!controller.signal.aborted)detail.replaceChildren(note("暂时无法读取这条对话的记录。"),btn("重新读取",()=>load(s,detail)));
+      if(!controller.signal.aborted)detail.replaceChildren(note(uiText("暂时无法读取这条对话的记录。")),btn(uiText("重新读取"),()=>load(s,detail)));
     }
   }
   function render({row:s,frames,meta},detail){
@@ -209,7 +210,7 @@ export function sessionBrowser(ui,data,top,kids,q){
     const metric=(name,n,section)=>link([el("span","",name),el("strong","",n==null?"—":n.toLocaleString("zh-CN"))],
       href+"&section="+section,"previewMetric");
     const total=field=>available&&tools.every(t=>Number.isFinite(t[field]))?tools.reduce((n,t)=>n+t[field],0):null;
-    const warning={partial:"记录不完整，仅统计可读部分",unknown:"未识别到工具事件，使用情况未知",unavailable:"记录文件不可用"}[status];
+    const warning={partial:uiText("记录不完整，仅统计可读部分"),unknown:uiText("未识别到工具事件，使用情况未知"),unavailable:uiText("记录文件不可用")}[status];
     const chart=eventTrace(ui,s);
     const recent=[...skills].sort((a,b)=>b.line-a.line);
     const tag=(name,url)=>{
@@ -220,18 +221,18 @@ export function sessionBrowser(ui,data,top,kids,q){
     };
     const group=(name,section,items,none)=>box("previewGroup",
       link(name,href+"&section="+section,"groupName"),items.length?box("previewTags",items):note(none));
-    const inspect=dataButton(()=>({title:s.name+" · 执行记录",tables:inputs({frames,meta},
+    const inspect=dataButton(()=>({title:s.name+uiText(" · 执行记录"),tables:inputs({frames,meta},
       ["tool_usage","skill_usage","session_timeline","session_context"],
       {project:data.project,session:s.id,...(q.get("archived")==="1"?{archived:1}:{})})}),detail);
     detail.replaceChildren(box("previewMetrics",
-      metric("工具调用",total("count"),"events"),metric("明确失败",total("failed"),"events"),
-      metric("读取的 Skill",available?skills.length:null,"skills"),metric("直接子 Agent",children.length,"agents")),
+      metric(uiText("工具调用"),total("count"),"events"),metric(uiText("明确失败"),total("failed"),"events"),
+      metric(uiText("读取的 Skill"),available?skills.length:null,"skills"),metric(uiText("直接子 Agent"),children.length,"agents")),
       ...(warning?[note(warning)]:[]),
-      ...(chart?[box("previewTrace",link("工具轨迹",href+"&section=events"),chart.timeline)]:[]),
-      group("最近读取","skills",recent.slice(0,4).map(skill=>tag(skill.name,parentLink(s,skill.name))),
-        available?"未找到 Skill 读取记录":"读取情况未知"),
-      group("子 Agent","agents",[...children.slice(0,5).map(child=>tag(child.name,parentLink(child))),
-        ...(children.length>5?[tag("+"+(children.length-5),href+"&section=agents")]:[])],"没有直接委派记录"),inspect);
+      ...(chart?[box("previewTrace",link(uiText("工具轨迹"),href+"&section=events"),chart.timeline)]:[]),
+      group(uiText("最近读取"),"skills",recent.slice(0,4).map(skill=>tag(skill.name,parentLink(s,skill.name))),
+        available?uiText("未找到 Skill 读取记录"):uiText("读取情况未知")),
+      group(uiText("子 Agent"),"agents",[...children.slice(0,5).map(child=>tag(child.name,parentLink(child))),
+        ...(children.length>5?[tag("+"+(children.length-5),href+"&section=agents")]:[])],uiText("没有直接委派记录")),inspect);
   }
   const focus=history.state?.place?.focus||q.get("focus");
   select(top.find(s=>"@"+s.id===focus)||preferred||top[0],true);

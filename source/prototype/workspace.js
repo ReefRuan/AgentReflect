@@ -1,3 +1,4 @@
+import {uiText} from "./locale.js";
 import {quickRegistration,sourceRegistry} from "./source-registry.js";
 import {readScope,scopeURL,scopedDirectory} from "./overview-filter.js";
 import {bindDatasets} from "./board-datasets.js";
@@ -12,7 +13,7 @@ import {projectDirectory} from "./project-directory.js";
 import {queryDataset} from "./dataset-client.js";
 import {discovery} from "./reflection-discovery.js";
 // Cross-project browsing reads the existing directory only.
-const pages={home:"总览",projects:"项目",reflect:"反射",protection:"数据管理"};
+const pages={home:uiText("总览"),projects:uiText("项目"),reflect:uiText("反射"),protection:uiText("数据管理")};
 const h=(tag,cls,...children)=>{
   const item=document.createElement(tag);
   if(cls)item.className=cls;
@@ -32,7 +33,7 @@ const board=(view,extra={})=>"?"+new URLSearchParams({view,...extra});
 const projectURL=(id,panel="sessions")=>board("team",{project:id,panel});
 const sessionURL=(s,section,extra={})=>board("team",{project:s.project.id,session:s.id,...(section?{section}:{}),...extra});
 const day=t=>new Date(t).toLocaleDateString("sv-SE");
-const time=t=>t?day(t).slice(5).replace("-","/")+" "+new Date(t).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hourCycle:"h23"}):"未知";
+const time=t=>t?day(t).slice(5).replace("-","/")+" "+new Date(t).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hourCycle:"h23"}):uiText("未知");
 const format=n=>n.toLocaleString("zh-CN");
 function entryLabel(text,path){
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -51,7 +52,7 @@ export function platformNav(view){
   const nav=document.querySelector(".viewNav");
   const brand=document.querySelector("header .brand");
   if(brand&&!brand.closest(".homeBrand")){
-    const a=link("",board("home"),"homeBrand");a.setAttribute("aria-label","返回平台总览");
+    const a=link("",board("home"),"homeBrand");a.setAttribute("aria-label",uiText("返回平台总览"));
     brand.before(a);a.append(brand);
   }
   const symbols={
@@ -144,7 +145,7 @@ export function workspace(root,view,signal){
   const heading=pages[view];
   const filters=analysis?readScope(q,agentNames):{};
   document.title=heading+" · Agent Reflect";
-  document.getElementById("dataKind").textContent=analysis?"":"Codex · 本机只读";
+  document.getElementById("dataKind").textContent=analysis?"":uiText("Codex · 本机只读");
   const host=h("section","workspace");
   root.replaceChildren(host);
   const styles=["workspace","analytics","navigation"];
@@ -214,21 +215,21 @@ export function workspace(root,view,signal){
   }
   function draw(snapshotData,initialRead){
     const search=link(entryLabel(null,"M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6"),board("reflect",{search:1}),"findLink");
-    search.title="反射搜索";
+    search.title=uiText("反射搜索");
     search.setAttribute("aria-label",search.title);
-    const actions=box("utilities",search,button("↻ 刷新",load));
-    const title=box("pageTitle",box("pageLabel",h("h2","",view==="home"?"本机总览":"我的项目")),actions);
+    const actions=box("utilities",search,button(uiText("↻ 刷新"),load));
+    const title=box("pageTitle",box("pageLabel",h("h2","",view==="home"?uiText("本机总览"):uiText("我的项目"))),actions);
     if(view==="projects"){
       const back=returnLink(state.via?new URLSearchParams({via:state.via}):q);
       if(back)actions.prepend(back);
     }else{
-      actions.firstChild.title="反射搜索（快捷键 /）";
+      actions.firstChild.title=uiText("反射搜索（快捷键 /）");
       actions.firstChild.setAttribute("aria-keyshortcuts","/");
     }
     host.replaceChildren(title,notice);
     if(!analysis&&directoryRead&&!directoryFailed){
       actions.append(dataButton(()=>({title:heading,tables:inputs(directoryRead,Object.keys(directoryRead.frames)),
-        note:"未归档的 Codex 目录统计。会话标题和搜索结果来自目录文档。"}),host));
+        note:uiText("未归档的 Codex 目录统计。会话标题和搜索结果来自目录文档。")}),host));
     }
     if(analysis){
       const parent=originFor(q.get("via"));
@@ -255,7 +256,7 @@ export function workspace(root,view,signal){
       return;
     }
     const missing=projects.filter(p=>p.missing);
-    if(missing.length)host.append(box("warning",missing.length+" 个项目目录不可用。以下仅统计已读取的记录。",button("重试",load)));
+    if(missing.length)host.append(box("warning",missing.length+uiText(" 个项目目录不可用。以下仅统计已读取的记录。"),button(uiText("重试"),load)));
     if(view==="projects"){
       state.projectList??={filter:state.filter||"",limit:state.limit||12,sort:state.sort};
       projectDirectory({host,h,box,button,link,label,entryLabel,selector,empty,time,day,projectURL,sessionURL,load,notice},projects,state.projectList);
@@ -269,7 +270,7 @@ export function workspace(root,view,signal){
     // then hand off the same promise to the history panel, including retries.
     const initialRead=analysis?readHistory(request.signal):null;
     initialRead?.catch(()=>{}); // The directory may still be pending or aborted.
-    const text=h("p","loading",analysis?"正在读取本机总览…":"正在读取项目目录…");text.setAttribute("role","status");
+    const text=h("p","loading",analysis?uiText("正在读取本机总览…"):uiText("正在读取项目目录…"));text.setAttribute("role","status");
     host.replaceChildren(text);
     try{
       const result=await directory(request.signal,{
@@ -288,9 +289,9 @@ export function workspace(root,view,signal){
         draw(null,initialRead);return;
       }
       const guidance=indexMissing
-        ?"尚未找到 Codex 会话索引。首次使用时，请先在 Codex 创建一次对话。如果已有记录，请检查服务的 CODEX_HOME 设置。"
-        :"无法读取 Codex 目录。请检查本机服务和会话索引。";
-      host.replaceChildren(box("empty",guidance,button("重新读取",load)));
+        ?uiText("尚未找到 Codex 会话索引。首次使用时，请先在 Codex 创建一次对话。如果已有记录，请检查服务的 CODEX_HOME 设置。")
+        :uiText("无法读取 Codex 目录。请检查本机服务和会话索引。");
+      host.replaceChildren(box("empty",guidance,button(uiText("重新读取"),load)));
     }
   }
   const empty=(msg,action)=>box("empty",msg,action);
@@ -298,14 +299,14 @@ export function workspace(root,view,signal){
     const available=projects.filter(p=>!p.missing);
     const sum=key=>available.reduce((n,p)=>n+p.summary[key],0);
     const entries=[
-      ["项目",available.length,board("projects"),"M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z"],
-      ["主会话",sum("main"),board("reflect",{kind:"main"}),"M6 4H18Q22 4 22 8V14Q22 18 18 18H10L5 21V18Q2 18 2 14V8Q2 4 6 4ZM7 10H17M7 14H13"],
-      ["子 Agent",sum("children"),board("reflect",{kind:"child"}),"M9 3H15V9H9ZM3 15H9V21H3ZM15 15H21V21H15ZM12 9V12M6 15V12H18V15"],
-      ["跨目录委派",sum("outside"),board("reflect",{kind:"outside"}),"M3 3H10V10H3ZM14 14H21V21H14ZM6 10V15Q6 18 9 18H14M18 14V9Q18 6 15 6H10"]
+      [uiText("项目"),available.length,board("projects"),"M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z"],
+      [uiText("主会话"),sum("main"),board("reflect",{kind:"main"}),"M6 4H18Q22 4 22 8V14Q22 18 18 18H10L5 21V18Q2 18 2 14V8Q2 4 6 4ZM7 10H17M7 14H13"],
+      [uiText("子 Agent"),sum("children"),board("reflect",{kind:"child"}),"M9 3H15V9H9ZM3 15H9V21H3ZM15 15H21V21H15ZM12 9V12M6 15V12H18V15"],
+      [uiText("跨目录委派"),sum("outside"),board("reflect",{kind:"outside"}),"M3 3H10V10H3ZM14 14H21V21H14ZM6 10V15Q6 18 9 18H14M18 14V9Q18 6 15 6H10"]
     ];
     const group=box(inCard?"cardProjects":"metrics",entries.map(([title,n,href,path])=>
       link([inCard?label(title):entryLabel(title,path),h("strong","",format(n))],href,inCard?"projectFigure":"metric")));
-    bindDatasets(group,()=>({title:"项目统计",tables:inputs(directoryRead,["project_summary"])}));
+    bindDatasets(group,()=>({title:uiText("项目统计"),tables:inputs(directoryRead,["project_summary"])}));
     return group;
   }
   const bar=(pct,cls="")=>{
@@ -314,16 +315,16 @@ export function workspace(root,view,signal){
   function projectActivity(){
     const context=state.clientActivity??={};
     context.options=projects.filter(p=>!p.missing).map(({id,name})=>({id,name}));
-    if(directoryFailed)return {context,stats:box("warning",indexMissing?"尚未找到 Codex 会话索引。":"Codex 项目目录不可用。",button("重试",load))};
+    if(directoryFailed)return {context,stats:box("warning",indexMissing?uiText("尚未找到 Codex 会话索引。"):uiText("Codex 项目目录不可用。"),button(uiText("重试"),load))};
     const counts=stats(true);
     const signal=controller.signal;
     const archive=box("archiveNumbers");
     archive.setAttribute("role","status");
-    counts.append(label("未归档"),label("含归档"),archive);
+    counts.append(label(uiText("未归档")),label(uiText("含归档")),archive);
     let archiveRequested=false;
     async function compare(){
       if(archiveRequested||signal.aborted)return;
-      archive.replaceChildren(label("正在读取…"));
+      archive.replaceChildren(label(uiText("正在读取…")));
       archiveRequested=true;
       try{
         let params={archived:1};
@@ -342,20 +343,20 @@ export function workspace(root,view,signal){
             totals[3]+=row.outside;
           }
           if(next==null)break;
-          if(next<=(params.offset||0)||!response.meta.snapshot)throw Error("分页无效");
+          if(next<=(params.offset||0)||!response.meta.snapshot)throw Error(uiText("分页无效"));
           params={archived:1,offset:next,snapshot:response.meta.snapshot};
         }while(true);
         archive.replaceChildren(...totals.map(n=>h("strong","",format(n))));
-        bindDatasets(archive,()=>({title:"含归档的项目统计",tables:[{name:"project_summary",params:{archived:1},where:{},meta:first.meta,frame:{...first.data,rows:allRows}}]}));
+        bindDatasets(archive,()=>({title:uiText("含归档的项目统计"),tables:[{name:"project_summary",params:{archived:1},where:{},meta:first.meta,frame:{...first.data,rows:allRows}}]}));
       }catch{
         archiveRequested=false;
-        if(!signal.aborted)archive.replaceChildren(button("读取失败，重试",compare));
+        if(!signal.aborted)archive.replaceChildren(button(uiText("读取失败，重试"),compare));
       }
     }
     const missing=projects.filter(p=>p.missing).length;
-    if(missing)counts.append(box("warning",missing+" 个目录未读取，仅计可读项目。",button("重试",load)));
-    const activity=box("cardActivity",box("line",h("h3","","Codex · 项目动态"),label("仅未归档会话")));
-    bindDatasets(activity,()=>({title:"项目动态",tables:[{name:"directory",document:true},...inputs(directoryRead,["project_summary"])]}));
+    if(missing)counts.append(box("warning",missing+uiText(" 个目录未读取，仅计可读项目。"),button(uiText("重试"),load)));
+    const activity=box("cardActivity",box("line",h("h3","",uiText("Codex · 项目动态")),label(uiText("仅未归档会话"))));
+    bindDatasets(activity,()=>({title:uiText("项目动态"),tables:[{name:"directory",document:true},...inputs(directoryRead,["project_summary"])]}));
     activity.id="codexActivity";
     activity.hidden=!state.activityOpen;
     const recent=box("recent"),list=box("activity"),chart=box("chart"),rank=box("rank");
@@ -373,24 +374,24 @@ export function workspace(root,view,signal){
       }
       const counts=days.map(d=>totals.get(d)||0);
       const max=Math.max(1,...counts);
-      const toggle=box("segmented",...[["main","主会话"],["child","子 Agent"]].map(([id,text])=>{
+      const toggle=box("segmented",...[["main",uiText("主会话")],["child",uiText("子 Agent")]].map(([id,text])=>{
         const b=button(text,()=>{kind=id;distribution();chart.querySelector('[aria-pressed=true]').focus({preventScroll:true});},"segment");
         b.setAttribute("aria-pressed",String(kind===id));return b;
       }));
       const readout=h("output","readout");
       const plot=box("bars");
       const show=i=>{
-        readout.textContent=i<0?"近 14 天共 "+counts.reduce((a,b)=>a+b,0)+" 条":
-          (days[i]===date?"已选 ":"预览 ")+days[i]+"  ·  "+counts[i]+" 条";
+        readout.textContent=i<0?uiText("近 14 天共 ")+counts.reduce((a,b)=>a+b,0)+uiText(" 条"):
+          (days[i]===date?uiText("已选 "):uiText("预览 "))+days[i]+"  ·  "+counts[i]+uiText(" 条");
         [...plot.children].forEach((b,k)=>b.classList.toggle("aim",k===i));
       };
       for(const [i,d] of days.entries()){
         const column=h("i","column",h("span","tally",counts[i]));column.style.height=100*counts[i]/max+"%";
-        const b=button([box("stem",column),h("span","day",i===13?"今":d.slice(-2))],()=>{
+        const b=button([box("stem",column),h("span","day",i===13?uiText("今"):d.slice(-2))],()=>{
           date=date===d?"":d;distribution();
           chart.querySelectorAll(".bars button")[i].focus({preventScroll:true});
         },"bar");
-        b.setAttribute("aria-label",d+" · "+counts[i]+" 条");b.setAttribute("aria-pressed",String(d===date));
+        b.setAttribute("aria-label",d+" · "+counts[i]+uiText(" 条"));b.setAttribute("aria-pressed",String(d===date));
         b.onmouseenter=b.onfocus=()=>show(i);
         b.onkeydown=e=>{
           const step={ArrowRight:1,ArrowLeft:-1}[e.key];
@@ -401,29 +402,29 @@ export function workspace(root,view,signal){
       plot.onmouseleave=()=>show(days.indexOf(date));
       plot.onfocusout=()=>show(days.indexOf(date));
       show(days.indexOf(date));
-      chart.replaceChildren(box("line",h("h3","","最近更新分布"),toggle),box("line chartLabel",label(days[0].slice(5)+" — "+days[13].slice(5)),readout),
-        plot,label("每条记录只计最近一次更新。选择日期筛选下方列表。"));
+      chart.replaceChildren(box("line",h("h3","",uiText("最近更新分布")),toggle),box("line chartLabel",label(days[0].slice(5)+" — "+days[13].slice(5)),readout),
+        plot,label(uiText("每条记录只计最近一次更新。选择日期筛选下方列表。")));
       const filtered=rows.filter(n=>!date||n.updated&&day(n.updated)===date);
-      const reset=button("清除日期",()=>{date="";distribution();});
-      recent.replaceChildren(box("line",h("h3","",date?"最后更新于 "+date+" · "+filtered.length+" 条":"最近更新"),...(date?[reset]:[]),
-        link(date?"查看当日记录":kind==="child"?"全部子 Agent":"全部主会话",board("reflect",{kind,...date?{day:date}:{}}))),list);
+      const reset=button(uiText("清除日期"),()=>{date="";distribution();});
+      recent.replaceChildren(box("line",h("h3","",date?uiText("最后更新于 ")+date+" · "+filtered.length+uiText(" 条"):uiText("最近更新")),...(date?[reset]:[]),
+        link(date?uiText("查看当日记录"):kind==="child"?uiText("全部子 Agent"):uiText("全部主会话"),board("reflect",{kind,...date?{day:date}:{}}))),list);
       list.replaceChildren(...filtered.slice(0,5).map(s=>sessionRow(s)));
-      if(!filtered.length)list.append(empty("这个范围没有更新记录。"));
+      if(!filtered.length)list.append(empty(uiText("这个范围没有更新记录。")));
     }
     distribution();
     projectRanking(rank);
     return {context,directoryRead,stats:counts,activity,onOpen:value=>{state.activityOpen=value;if(value)compare();}};
   }
   function projectRanking(rank){
-    bindDatasets(rank,()=>({title:"项目分布",tables:inputs(directoryRead,["project_summary"])}));
+    bindDatasets(rank,()=>({title:uiText("项目分布"),tables:inputs(directoryRead,["project_summary"])}));
     const top=projects.filter(p=>!p.missing).sort((a,b)=>b.count-a.count).slice(0,5);
-    rank.append(box("line",h("h3","","项目分布"),link("全部项目",board("projects"))));
-    rank.append(label("Codex · 按未归档主会话数排序"));
+    rank.append(box("line",h("h3","",uiText("项目分布")),link(uiText("全部项目"),board("projects"))));
+    rank.append(label(uiText("Codex · 按未归档主会话数排序")));
     for(const p of top)rank.append(link([h("span","clip",p.name),box("track",bar(100*p.count/Math.max(1,top[0].count))),h("strong","",p.count)],projectURL(p.id),"rankRow"));
-    if(!top.length)rank.append(empty("尚无项目记录"));
+    if(!top.length)rank.append(empty(uiText("尚无项目记录")));
   }
   function sessionRow(s){
-    const name=link([box("identity",h("strong","clip",s.name),label([s.project.name,s.parent?"子 Agent":"主会话",s.outside?"跨目录":"",s.model].filter(Boolean).join("  ·  "))),
+    const name=link([box("identity",h("strong","clip",s.name),label([s.project.name,s.parent?uiText("子 Agent"):uiText("主会话"),s.outside?uiText("跨目录"):"",s.model].filter(Boolean).join("  ·  "))),
       h("time","",time(s.updated))],sessionURL(s),"sessionLink");
     name.title=s.name+" / "+s.project.name;
     return box("sessionRow",name);
@@ -445,13 +446,13 @@ export function workspace(root,view,signal){
 
 // Keep the secondary navigation and styles mounted while a management read is in flight.
 function managementView(host,initial,lifetime){
-  const tabs={catalog:"数据目录",sources:"数据源",files:"原始文件",backup:"备份与恢复",boards:"派生集与看板",interface:"数据接口"};
+  const tabs={catalog:uiText("数据目录"),sources:uiText("数据源"),files:uiText("原始文件"),backup:uiText("备份与恢复"),boards:uiText("派生集与看板"),interface:uiText("数据接口")};
   const nav=h("nav","dmNav");
-  nav.setAttribute("aria-label","数据管理");
+  nav.setAttribute("aria-label",uiText("数据管理"));
   const links=Object.entries(tabs).filter(([key])=>key!=="files").map(([key,name])=>{
     const a=link(name,"","");a.dataset.tab=key;return a;
   });
-  const lineage=button("近期查询血缘",()=>window.dispatchEvent(new CustomEvent("pd:open-lineage")),"dmLineage");
+  const lineage=button(uiText("近期查询血缘"),()=>window.dispatchEvent(new CustomEvent("pd:open-lineage")),"dmLineage");
   lineage.setAttribute("aria-haspopup","dialog");
   nav.append(...links,lineage);
   const path=box("locationRow");
@@ -483,11 +484,11 @@ function managementView(host,initial,lifetime){
         a.setAttribute("aria-current","page");
       }else{a.removeAttribute("aria-current");a.onclick=null;}
     }
-    document.title=tabs[active]+" · 数据管理 · Agent Reflect";
-    document.getElementById("dataKind").textContent="来源只读 · 本机归档";
+    document.title=tabs[active]+uiText(" · 数据管理 · Agent Reflect");
+    document.getElementById("dataKind").textContent=uiText("来源只读 · 本机归档");
     const dataBack=link("","","");
     dataBack.id="dataBack";
-    const trail=crumbs(["数据管理"],...(active==="files"?[["数据源",localBoard("protection",{tab:"sources"})]]:[]),[tabs[active]],...(active==="backup"&&q.has("legacy")?[["旧版会话快照"],[agentNames[selected]]]:[]));
+    const trail=crumbs([uiText("数据管理")],...(active==="files"?[[uiText("数据源"),localBoard("protection",{tab:"sources"})]]:[]),[tabs[active]],...(active==="backup"&&q.has("legacy")?[[uiText("旧版会话快照")],[agentNames[selected]]]:[]));
     path.replaceChildren(trail,box("line",active==="interface"?dataBack:null,returnLink(q)));
     const panel=box("dmPanel");
     nav.nextElementSibling?.remove();
@@ -502,11 +503,11 @@ function managementView(host,initial,lifetime){
       return a;
     }};
     if(active==="sources"){
-      document.getElementById("dataKind").textContent="本机配置 · 原始记录只读";
+      document.getElementById("dataKind").textContent=uiText("本机配置 · 原始记录只读");
       sourceRegistry(panel,{...kit,quickStart:registeringFromHome});
     }else if(active==="interface"){
-      document.title="数据接口 · Agent Reflect";
-      document.getElementById("dataKind").textContent="本机只读 · 数据接口";
+      document.title=uiText("数据接口 · Agent Reflect");
+      document.getElementById("dataKind").textContent=uiText("本机只读 · 数据接口");
       mountDatasets(panel.attachShadow({mode:"open"}),signal,dataBack);
     }else if(active==="backup"){
       const legacy=()=>protection(panel,kit,selected);

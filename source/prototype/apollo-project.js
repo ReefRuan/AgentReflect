@@ -1,3 +1,4 @@
+import {backPrefix,uiCount,uiText} from "./locale.js";
 import {outputSpeed} from "./usage-format.js";
 import {bindDatasets} from "./board-datasets.js";
 import {dataButton,inputs} from "./board-data.js";
@@ -89,7 +90,7 @@ export async function projectHome(ui) {
   };
   const prior=returnLink(q);
   const base="?view=team"+(prior?"&via="+encodeURIComponent(q.get("via")):"");
-  document.getElementById("dataKind").textContent=(combined||trend||events)?"Codex / DSH · 本机只读":work||revisions?"项目工单 · 只读":"Codex · 本机只读";
+  document.getElementById("dataKind").textContent=(combined||trend||events)?uiText("Codex / DSH · 本机只读"):work||revisions?uiText("项目工单 · 只读"):uiText("Codex · 本机只读");
   if(combined){
     api.set("review","1");api.set("handoff","1");
     api.set("include","workstations,delegations,wait_intervals");
@@ -112,7 +113,7 @@ export async function projectHome(ui) {
     first.set("workstations","1");
     first.set("include","session_directory");
   }
-  const caption=id?"正在读取会话…":combined?"正在整理协作关系…":overview?"正在汇总项目能力…":"正在读取项目…";
+  const caption=id?uiText("正在读取会话…"):combined?uiText("正在整理协作关系…"):overview?uiText("正在汇总项目能力…"):uiText("正在读取项目…");
   const progress=box("projectPending",box("pendingCaption",caption),
     box("pendingScale"),box("pendingLayout",box("pendingIndex"),box("pendingBody")));
   progress.setAttribute("role","status");
@@ -123,7 +124,7 @@ export async function projectHome(ui) {
     const home=new URLSearchParams({view:"team",panel:"sessions"});
     if(api.has("project"))home.set("project",api.get("project"));
     if(api.has("archived"))home.set("archived","1");
-    progress.firstChild.append(id||panel!=="sessions"?link("返回对话列表","?"+home,"textLink"):link("项目目录","?view=projects","textLink"));
+    progress.firstChild.append(id||panel!=="sessions"?link(uiText("返回对话列表"),"?"+home,"textLink"):link(uiText("项目目录"),"?view=projects","textLink"));
   },450);
   let data,frames,meta;
   try {
@@ -131,11 +132,11 @@ export async function projectHome(ui) {
     if(ui.signal.aborted)return;
   } catch(err) {
     if(ui.signal.aborted)return;
-    const ancestors=id&&!q.has("project")?[["反射","?view=reflect"]]:[["项目","?view=projects"]];
-    if(id&&q.has("project"))ancestors.push(["所属项目","?view=team&project="+encodeURIComponent(q.get("project"))]);
-    host.replaceChildren(box("locationRow",crumbs(...ancestors,[id?"会话暂不可用":"项目暂不可用"]),prior),
-      box("pEmpty",note(err.message),link("项目目录","?view=projects"),
-      !work?link("查看本仓库的任务与交互",base+"&panel=work"):null));
+    const ancestors=id&&!q.has("project")?[[uiText("反射"),"?view=reflect"]]:[[uiText("项目"),"?view=projects"]];
+    if(id&&q.has("project"))ancestors.push([uiText("所属项目"),"?view=team&project="+encodeURIComponent(q.get("project"))]);
+    host.replaceChildren(box("locationRow",crumbs(...ancestors,[id?uiText("会话暂不可用"):uiText("项目暂不可用")]),prior),
+      box("pEmpty",note(err.message),link(uiText("项目目录"),"?view=projects"),
+      !work?link(uiText("查看本仓库的任务与交互"),base+"&panel=work"):null));
     if(work) onWork();
     return;
   }finally{clearTimeout(slow);}
@@ -181,11 +182,11 @@ export async function projectHome(ui) {
       else item.removeAttribute("aria-current");
     }
   }
-  const time=s=>s.updated?date(s.updated).slice(0,-3):"时间未知";
+  const time=s=>s.updated?date(s.updated).slice(0,-3):uiText("时间未知");
   const choose=el("select","pSelect",data.projects.map(p=>new Option(p.name,p.id)));
-  if(!project) choose.prepend(new Option("选择 Codex 项目",""));
+  if(!project) choose.prepend(new Option(uiText("选择 Codex 项目"),""));
   choose.value=data.project||"";
-  choose.setAttribute("aria-label","切换 Codex 项目");
+  choose.setAttribute("aria-label",uiText("切换 Codex 项目"));
   choose.onchange=()=>{
     const destination=["skills","collaboration","brief"].includes(navKey(panel))?navKey(panel):"sessions";
     navigate(url(destination,null,choose.value));
@@ -205,32 +206,32 @@ export async function projectHome(ui) {
     next.delete("visit");
     navigate("?"+next);
   };
-  const scope=el("label","archiveScope",archive,"显示已归档对话",includeArchived?el("span","",archivedCount+" 条"):null);
+  const scope=el("label","archiveScope",archive,uiText("显示已归档对话"),includeArchived?el("span","",archivedCount+uiText(" 条")):null);
   function rateLine(){
     const samples=[];
     for(const [key,name] of [["codex","Codex"],["dsh","DSH"]]){
       const speed=outputSpeed(data.outputRates?.[key]);
       if(!speed&&(!active||key!=="codex"||!data.outputRates))continue;
-      const item=el("span","",active?"":name+" ",...(speed?speed.parts.map(part=>el("span","",(part.label==="正文"?"输出估算":part.label)+" ",el("b","",part.number)," tok/s")):["—"]));
-      item.title=(active?"仅当前会话。":key==="dsh"?"按项目目录匹配。":"按项目可见会话统计。")+(speed?.detail||"近 24 小时暂无有效样本。");
+      const item=el("span","",active?"":name+" ",...(speed?speed.parts.map(part=>el("span","",(part.label===uiText("正文")?uiText("输出估算"):part.label)+" ",el("b","",part.number)," tok/s")):["—"]));
+      item.title=(active?uiText("仅当前会话。"):key==="dsh"?uiText("按项目目录匹配。"):uiText("按项目可见会话统计。"))+(speed?.detail||uiText("近 24 小时暂无有效样本。"));
       samples.push(item);
     }
-    return samples.length?box("outputRate",el("span","","近 24h 输出速度"),samples):null;
+    return samples.length?box("outputRate",el("span","",uiText("近 24h 输出速度")),samples):null;
   }
   const mast=box("pMast",box("pIdentity",
     box("pPicker",el("i","folder"),choose,el("i","caret"))),
-    project?rateLine():null,project?scope:null,box("pTotal",el("strong","",String(combined?(earlyRows||frames.workstations.rows).length:top.length)),el("span","",combined?"项目会话记录":"Codex 主对话")));
+    project?rateLine():null,project?scope:null,box("pTotal",el("strong","",String(combined?(earlyRows||frames.workstations.rows).length:top.length)),el("span","",combined?uiText("项目会话记录"):uiText("Codex 主对话"))));
 
-  const boards=[["sessions","对话列表"],["collaboration","协作分析"],["skills","能力复盘"]];
+  const boards=[["sessions",uiText("对话列表")],["collaboration",uiText("协作分析")],["skills",uiText("能力复盘")]];
   const optional=combined&&project&&data.local?taskBoardPreference(project):null;
-  boards.push(["brief","接手摘要"]);
+  boards.push(["brief",uiText("接手摘要")]);
   const nav=el("nav","pNav",boards.map(([key,label])=>{
     const a=link(label,url(key));
     a.dataset.panel=key;
     if(!active&&key===navKey(panel)) a.setAttribute("aria-current","page");
     return a;
   }));
-  nav.setAttribute("aria-label","项目看板");
+  nav.setAttribute("aria-label",uiText("项目看板"));
   function syncReview(session){
     const dest=new URLSearchParams(url("skills").slice(1));
     if(session){
@@ -257,14 +258,14 @@ export async function projectHome(ui) {
   const content=box("pContent");
   const workDetail=work||revisions;
   const collabReturn=url("collaboration")+"&"+collabParams(new URLSearchParams(q.get("dashboard")||""))+(workDetail?"#task-board":"");
-  const path=crumbs(["项目","?view=projects"],[project?.name||"选择项目",active?url("sessions")+"&focus=@"+conversationRoot(active).id:null],
-    ...(active?[[active.name]]:workDetail?[["协作分析",collabReturn],[taskBoardName]]:project?[[boards.find(([k])=>k===navKey(panel))?.[1]||"对话列表"]]:[]));
+  const path=crumbs([uiText("项目"),"?view=projects"],[project?.name||uiText("选择项目"),active?url("sessions")+"&focus=@"+conversationRoot(active).id:null],
+    ...(active?[[active.name]]:workDetail?[[uiText("协作分析"),collabReturn],[taskBoardName]]:project?[[boards.find(([k])=>k===navKey(panel))?.[1]||uiText("对话列表")]]:[]));
   const locationRow=box("locationRow",path);
   const directoryReturn=prior&&new URL(prior.href).searchParams.get("view")==="projects";
   if(directoryReturn){
     const directory=path.firstElementChild;
     directory.href=prior.href;
-    directory.title="返回项目目录并恢复筛选";
+    directory.title=uiText("返回项目目录并恢复筛选");
     if(active?!q.has("from"):!q.has("dashboard")&&!graph)directory.classList.add("globalReturn");
   }else if(!active&&prior&&!q.has("dashboard")&&!graph)locationRow.append(prior);
   if(overview&&graph){
@@ -273,12 +274,12 @@ export async function projectHome(ui) {
     const diff=source.get("mode")==="diff";
     if(!diff)state.set("mode",source.get("mode")==="flow"?"flow":"map");
     if(source.has("dashboard"))state.set("dashboard",collabParams(new URLSearchParams(source.get("dashboard"))));
-    const label=diff?"时段对比":state.get("mode")==="flow"?"最近工单写入":"关系图";
-    locationRow.append(link("返回"+label,url(diff?"distribution":"atlas")+"&"+state,"globalReturn"));
+    const label=diff?uiText("时段对比"):state.get("mode")==="flow"?uiText("最近工单写入"):uiText("关系图");
+    locationRow.append(link(backPrefix+label,url(diff?"distribution":"atlas")+"&"+state,"globalReturn"));
   }
   if(!combined&&!workDetail&&navKey(panel)==="collaboration"&&q.has("dashboard")){
     const state=collabParams(new URLSearchParams(q.get("dashboard")));
-    const restore=link("返回协作分析",url("collaboration")+"&"+state,"globalReturn");
+    const restore=link(uiText("返回协作分析"),url("collaboration")+"&"+state,"globalReturn");
     locationRow.append(restore);
   }
   if(project&&!work&&!playback){
@@ -293,15 +294,15 @@ export async function projectHome(ui) {
     };
     const scope={project:data.project,...(api.has("usage")?{usage:1}:{}),...(includeArchived?{archived:1}:{}),
       ...(active?{session:id}:{}),...(api.has("delegated")?{delegated:1}:{})};
-    const title=active?active.name:boards.find(([key])=>navKey(panel)===key)?.[1]||"对话列表";
+    const title=active?active.name:boards.find(([key])=>navKey(panel)===key)?.[1]||uiText("对话列表");
     if(!active)document.title=title+" · "+project.name+" / Agent Reflect";
     bindDatasets(content,target=>{
       const card=target.closest(".coPanel");
       const tables=names=>inputs({frames,meta},names,scope);
       if(card){
         const heading=card.querySelector("h2")?.textContent||title;
-        if(card.matches(".co-work"))return {title:heading,tables:[{name:"projects",document:true,label:"项目工单摘要"}],
-          hint:"来自项目文档中的工单快照。可在数据目录查看来源说明。"};
+        if(card.matches(".co-work"))return {title:heading,tables:[{name:"projects",document:true,label:uiText("项目工单摘要")}],
+          hint:uiText("来自项目文档中的工单快照。可在数据目录查看来源说明。")};
         const names=["workstations"];
         if(card.matches(".co-time"))names.push("wait_intervals","skill_usage","session_directory","delegations");
         if(card.matches(".co-rank")){
@@ -310,15 +311,15 @@ export async function projectHome(ui) {
           if(metric==="outside")names.push("session_directory");
         }
         if(!frames.workstations)return {title:heading,tables:names.map(name=>({name,params:scope})),
-          hint:"当前先显示会话目录与 DSH 索引，以下是完整看板使用的数据集。"};
+          hint:uiText("当前先显示会话目录与 DSH 索引，以下是完整看板使用的数据集。")};
         return {title:heading,tables:tables(names)};
       }
       if(target.closest(".cvBoard")){
         const metric=["tools","mcp"].includes(q.get("metric"))?"tool_usage":"skill_usage";
-        return {title:"能力复盘",tables:tables([metric,"session_directory","delegations"])};
+        return {title:uiText("能力复盘"),tables:tables([metric,"session_directory","delegations"])};
       }
-      if(target.closest(".previewTask"))return {title:"最近工单",tables:[{name:"projects",document:true,label:"项目工单摘要"}]};
-      if(target.closest(".sessionRail"))return {title:"对话列表",tables:tables(["session_directory"])};
+      if(target.closest(".previewTask"))return {title:uiText("最近工单"),tables:[{name:"projects",document:true,label:uiText("项目工单摘要")}]};
+      if(target.closest(".sessionRail"))return {title:uiText("对话列表"),tables:tables(["session_directory"])};
       const names=orderedTables();
       if(active&&["events","context","skills","agents"].includes(section)){
         const bySection={events:["session_timeline","tool_usage"],context:["session_context"],
@@ -328,26 +329,26 @@ export async function projectHome(ui) {
       return {title,tables:tables(names)};
     });
     locationRow.append(dataButton(()=>({title,tables:inputs({frames,meta},orderedTables(),scope),
-      note:active?"会话证据按当前选择读取。session_directory 展示所在项目目录。":
-        panel==="sessions"?"目录用量为每条会话自身的累计 Token 与日志字节。卡片将主对话及其全部可见下级各计一次，缺失记录单独标明。":
-        combined?"结构与构成按项目会话记录，分布按来源统计。等待、Skill 与工单仅含 Codex。筛选发生在页面内。":
-        chart==="time"?"Codex 主对话及其委派。活动记录包括创建、最近更新、Skill 读取、工单写入与可配对的等待。":
-        "当前项目"+(includeArchived?"含已归档对话":"仅未归档对话")+"。工单摘要与历史名称来自项目文档。"})));
+      note:active?uiText("会话证据按当前选择读取。session_directory 展示所在项目目录。"):
+        panel==="sessions"?uiText("目录用量为每条会话自身的累计 Token 与日志字节。卡片将主对话及其全部可见下级各计一次，缺失记录单独标明。"):
+        combined?uiText("结构与构成按项目会话记录，分布按来源统计。等待、Skill 与工单仅含 Codex。筛选发生在页面内。"):
+        chart==="time"?uiText("Codex 主对话及其委派。活动记录包括创建、最近更新、Skill 读取、工单写入与可配对的等待。"):
+        uiText("当前项目")+(includeArchived?uiText("含已归档对话"):uiText("仅未归档对话"))+uiText("。工单摘要与历史名称来自项目文档。")})));
   }
   host.replaceChildren(locationRow,...(active?[]:[mast,nav]),content);
   if(boardTools&&!combined)host.append(boardTools.querySelector(".panelAdd"));
-  if(data.ambiguous_sessions)content.append(note(data.ambiguous_sessions+" 条委派记录存在跨项目归属冲突，已从本项目统计中排除。"));
+  if(data.ambiguous_sessions)content.append(note(data.ambiguous_sessions+uiText(" 条委派记录存在跨项目归属冲突，已从本项目统计中排除。")));
   if(!active)animateNavigation(nav,q=>navKey(q.get("panel")||"sessions"),"panel",content,ui.previous);
-  if(!project) content.append(note("没有匹配到当前仓库，请选择 Codex 项目。"));
+  if(!project) content.append(note(uiText("没有匹配到当前仓库，请选择 Codex 项目。")));
   if(work&&data.local){
     const team=root.getElementById("work");
     document.title=taskBoardName+" · "+project.name+" / Agent Reflect";
-    bindDatasets(content,()=>({title:taskBoardName,tables:[{name:"projects",document:true,label:"项目工单摘要"}]}));
-    content.append(box("taskBoardTitle",el("h2","",taskBoardName),el("span","customBoardTag","我的自定义看板"),note("全项目工单")));
+    bindDatasets(content,()=>({title:taskBoardName,tables:[{name:"projects",document:true,label:uiText("项目工单摘要")}]}));
+    content.append(box("taskBoardTitle",el("h2","",taskBoardName),el("span","customBoardTag",uiText("我的自定义看板")),note(uiText("全项目工单"))));
     const {rail}=sessionRail({...ui,link,time},data,top,kids,{
-      href:s=>url("sessions")+"&focus=@"+s.id,hint:"选择对话打开预览，工单范围不变"
+      href:s=>url("sessions")+"&focus=@"+s.id,hint:uiText("选择对话打开预览，工单范围不变")
     });
-    bindDatasets(rail,()=>({title:"对话列表",tables:inputs({frames,meta},["session_directory"],{project:data.project})}));
+    bindDatasets(rail,()=>({title:uiText("对话列表"),tables:inputs({frames,meta},["session_directory"],{project:data.project})}));
     content.append(top.length?box("sessionBrowser railPanel",rail,team):team);
     return onWork();
   }
@@ -404,25 +405,25 @@ export async function projectHome(ui) {
   function sessionHeading(s) {
     const count=kids(s).length;
     const name=box("pTitle",el("strong","",s.name),
-      el("small","",[s.archived?"已归档":null,s.pinned?"置顶":null,count?count+" 个子 Agent":null,s.outside?"跨目录委派":null,s.model].filter(Boolean).join("  ·  ")));
-    return box("bubble selectedSession",el("i","speech"),name,el("time","","更新于 "+time(s)));
+      el("small","",[s.archived?uiText("已归档"):null,s.pinned?uiText("置顶"):null,count?uiCount(count," 个子 Agent","subagent"):null,s.outside?uiText("跨目录委派"):null,s.model].filter(Boolean).join("  ·  ")));
+    return box("bubble selectedSession",el("i","speech"),name,el("time","",uiText("更新于 ")+time(s)));
   }
   function branch(s) {
     const descendants=kids(s);
     const a=link(s.name,parentLink(s),"treeLink");
-    const label=box("treeLabel",a,el("small","",s.outside?"跨目录委派":s.parent?"子 Agent":s.via==="project"?"项目绑定":"目录匹配"),
-      el("small","",s.model||"模型未知"),
-      s.review?.status!=="observed"?el("small","uncertain","观测不完整"):null);
+    const label=box("treeLabel",a,el("small","",s.outside?uiText("跨目录委派"):s.parent?uiText("子 Agent"):s.via==="project"?uiText("项目绑定"):uiText("目录匹配")),
+      el("small","",s.model||uiText("模型未知")),
+      s.review?.status!=="observed"?el("small","uncertain",uiText("观测不完整")):null);
     if(!descendants.length) return label;
     const others=descendants.filter(item=>item.outside).length;
     const unknown=descendants.filter(item=>item.review?.status!=="observed").length;
     const nested=box("pNested",descendants.map(branch));
-    const details=el("details","pBranch",el("summary","",descendants.length+" 个直接子 Agent",
-      others?"　"+others+" 个跨目录":null,unknown?"　"+unknown+" 个观测不完整":null));
+    const details=el("details","pBranch",el("summary","",descendants.length+uiText(" 个直接子 Agent"),
+      others?"　"+others+uiText(" 个跨目录"):null,unknown?"　"+unknown+uiText(" 个观测不完整"):null));
     if(descendants.length>4) {
       const filters=box("branchFilters");
-      for(const [key,label,test] of [["all","全部",()=>true],["outside","跨目录",item=>item.outside],
-        ["unknown","观测不完整",item=>item.review?.status!=="observed"]]) {
+      for(const [key,label,test] of [["all",uiText("全部"),()=>true],["outside",uiText("跨目录"),item=>item.outside],
+        ["unknown",uiText("观测不完整"),item=>item.review?.status!=="observed"]]) {
         if(!descendants.some(test)) continue;
         const button=btn(label,()=>{
           for(const b of filters.children) b.setAttribute("aria-pressed",String(button===b));
@@ -456,16 +457,16 @@ export async function projectHome(ui) {
   function review(rows) {
     const {skills,tools,covered,partial}=reviewData(rows);
     const single=!inclusive;
-    const scope=single?"本对话记录":"本对话与委派记录";
-    const measured=single?({observed:"已观测到工具事件",unknown:"没有可识别的工具事件",partial:"部分事件无法解析",unavailable:"来源文件不可用"})[active.review?.status]??"没有可读取的记录":
-      "已观测 "+covered+" / "+rows.length+" 个来源"+(partial?" · 部分可读 "+partial:"");
+    const scope=single?uiText("本对话记录"):uiText("本对话与委派记录");
+    const measured=single?({observed:uiText("已观测到工具事件"),unknown:uiText("没有可识别的工具事件"),partial:uiText("部分事件无法解析"),unavailable:uiText("来源文件不可用")})[active.review?.status]??uiText("没有可读取的记录"):
+      uiText("已观测 ")+covered+" / "+rows.length+uiText(" 个来源")+(partial?uiText(" · 部分可读 ")+partial:"");
     const heading=box("reviewHead",box("",el("h2","",scope),note(measured)),
-      box("skillNumber",el("strong","",skills.size||covered?String(skills.size):"—")," 种 Skill"));
+      box("skillNumber",el("strong","",skills.size||covered?String(skills.size):"—"),uiText(" 种 Skill")));
     const table=box("pTable");
     content.append(heading);
     // Keep the actual evidence at the top without duplicating it in the ranking.
     const pin=(node,label)=>{
-      const clear=link("完整列表",sessionUrl("skills",inclusive,null),"clearProof");
+      const clear=link(uiText("完整列表"),sessionUrl("skills",inclusive,null),"clearProof");
       const panel=box("selectedProof",box("proofTitle",el("strong","",label),clear),node);
       content.insertBefore(panel,heading);
     };
@@ -476,46 +477,46 @@ export async function projectHome(ui) {
       const detail=el("details","skillRow",el("summary","",
         el("span","skillName",name),
         el("span","skillBar",el("i")),
-        el("span","skillReads",amount(hits)+(single?" 次读取":" / "+rows.length+" 来源"))));
+        el("span","skillReads",amount(hits)+(single?uiText(" 次读取"):" / "+rows.length+uiText(" 来源")))));
       detail.dataset.key="skill:"+name;
       detail.querySelector("i").style.width=100*amount(hits)/maximum+"%";
       detail.append(...hits.map(({s,time,line,reads})=>{
-        const proof="最近读取 "+(time?date(time):"时间未知")+" · L"+line+" · 共 "+reads+" 次";
-        return box("pProof",single?null:(s===active?el("strong","",s.name+" · 本对话"):link((s.parent?byId.get(s.parent).name+" / ":"")+s.name,parentLink(s,name))),note(proof));
+        const proof=uiText("最近读取 ")+(time?date(time):uiText("时间未知"))+" · L"+line+uiText(" · 共 ")+reads+uiText(" 次");
+        return box("pProof",single?null:(s===active?el("strong","",s.name+uiText(" · 本对话")):link((s.parent?byId.get(s.parent).name+" / ":"")+s.name,parentLink(s,name))),note(proof));
       }));
-      if(q.get("skill")===name&&!q.get("tool"))pin(detail,"Skill 读取证据");
+      if(q.get("skill")===name&&!q.get("tool"))pin(detail,uiText("Skill 读取证据"));
       else table.append(detail);
     }
-    if(!skills.size) table.append(note("未观察到可核对的 Skill 读取，实际使用情况未知。"));
-    const scale=single?"条长按本对话最高读取次数缩放。":"条长表示读取该 Skill 的来源占比。";
-    if(table.childElementCount)content.append(note("按成功读取 SKILL.md 的目录名去重。"+scale+"点击名称查看证据。"),table);
+    if(!skills.size) table.append(note(uiText("未观察到可核对的 Skill 读取，实际使用情况未知。")));
+    const scale=single?uiText("条长按本对话最高读取次数缩放。"):uiText("条长表示读取该 Skill 的来源占比。");
+    if(table.childElementCount)content.append(note(uiText("按成功读取 SKILL.md 的目录名去重。")+scale+uiText("点击名称查看证据。")),table);
     if(tools.size)content.insertBefore(toolProfile(ui,tools),heading.nextSibling);
     for(const isMcp of [false,true]) {
       const group=[...tools].filter(([name])=>name.startsWith("MCP · ")===isMcp);
-      const label=isMcp?"MCP 调用":"本地工具";
+      const label=isMcp?uiText("MCP 调用"):uiText("本地工具");
       const selected=group.some(([name])=>name===q.get("tool"));
-      const details=el("details","pTools",el("summary","",label+" · "+group.length+" 种"),
+      const details=el("details","pTools",el("summary","",label+" · "+group.length+uiText(" 种")),
         group.sort((a,b)=>(b[1].failed??-1)-(a[1].failed??-1)||b[1].count-a[1].count||a[0].localeCompare(b[0])).map(([name,t])=>{
-          const proof=box("pProof",el("code","",name),note(t.count+" 次 · "+(t.failed==null?"失败数未知":t.failed+" 次明确失败")));
+          const proof=box("pProof",el("code","",name),note(t.count+uiText(" 次 · ")+(t.failed==null?uiText("失败数未知"):t.failed+uiText(" 次明确失败"))));
           proof.dataset.tool=name;proof.tabIndex=-1;return proof;
         }));
       if(selected){
-        pin([...details.querySelectorAll("[data-tool]")].find(n=>n.dataset.tool===q.get("tool")),label+"证据");
+        pin([...details.querySelectorAll("[data-tool]")].find(n=>n.dataset.tool===q.get("tool")),label+uiText("证据"));
         if(group.length===1)continue;
-        details.firstChild.textContent="其他"+label+" · "+(group.length-1)+" 种";
+        details.firstChild.textContent=uiText("其他")+label+" · "+(group.length-1)+uiText(" 种");
       }
-      if(!group.length) details.append(note("当前范围未识别到相关调用。"));
+      if(!group.length) details.append(note(uiText("当前范围未识别到相关调用。")));
       content.append(details);
     }
     if(!single&&covered<rows.length) {
       const missing=rows.filter(s=>s.review?.status!=="observed");
-      content.append(el("details","pTools",el("summary","","观测不完整 · "+missing.length+" 个来源"),
+      content.append(el("details","pTools",el("summary","",uiText("观测不完整 · ")+missing.length+uiText(" 个来源")),
         missing.map(s=>box("pProof",link((s.parent?byId.get(s.parent).name+" / ":"")+s.name,parentLink(s)),
-          note(({partial:"部分可读",unknown:"无可识别事件",unavailable:"文件不可用"})[s.review?.status]||"未读取")))));
+          note(({partial:uiText("部分可读"),unknown:uiText("无可识别事件"),unavailable:uiText("文件不可用")})[s.review?.status]||uiText("未读取"))))));
     }
   }
   if(active) {
-    document.title=active.name+" · 深度反射 / Apollo";
+    document.title=active.name+uiText(" · 深度反射 / Apollo");
     const origin=back==="sessions"||back==="distribution"?"":(q.get("originSkill")??q.get("skill")??"");
     let target=byId.get(q.get("returnSession"))||active;
     if(!fromTrend&&(back==="sessions"||back==="distribution"))target=conversationRoot(target);
@@ -528,22 +529,22 @@ export async function projectHome(ui) {
       ?url("skills")+"&"+reviewOrigin+visit
       :url(back)+carry()+(returnChart?"":(expanded?"&all=1":"")+"&focus="+encodeURIComponent(pairOrigin||origin+"@"+target.id)+
       (origin&&!pairOrigin?"&skill="+encodeURIComponent(origin):"")+visit);
-    const chartLabel={events:"创建与委派",time:"活动与等待",flow:"最近工单写入",diff:"时段对比",shared:"共同读取"};
-    const backLabel=back==="skills"?"项目能力复盘":back==="brief"?"项目接手摘要":returnChart&&Object.hasOwn(chartLabel,chart)?chartLabel[chart]:fromTrend?"新建趋势":back==="tree"||back==="atlas"&&q.get("mode")==="tree"?"委派树":boards.find(([key])=>key===navKey(back))[1];
-    const backLink=from&&["skills","brief","tree","distribution","atlas","collaboration","sessions"].includes(from)?link("返回"+backLabel,backTo,"globalReturn"):directoryReturn?null:prior;
+    const chartLabel={events:uiText("创建与委派"),time:uiText("活动与等待"),flow:uiText("最近工单写入"),diff:uiText("时段对比"),shared:uiText("共同读取")};
+    const backLabel=back==="skills"?uiText("项目能力复盘"):back==="brief"?uiText("项目接手摘要"):returnChart&&Object.hasOwn(chartLabel,chart)?chartLabel[chart]:fromTrend?uiText("新建趋势"):back==="tree"||back==="atlas"&&q.get("mode")==="tree"?uiText("委派树"):boards.find(([key])=>key===navKey(back))[1];
+    const backLink=from&&["skills","brief","tree","distribution","atlas","collaboration","sessions"].includes(from)?link(backPrefix+backLabel,backTo,"globalReturn"):directoryReturn?null:prior;
     if(backLink)locationRow.append(box("pFoot",backLink));
     const latest=active.timeline?.at(-1);
-    const scopeLabel=section==="agents"||section==="skills"&&inclusive?"含委派":"仅本对话";
-    const sessionMeta=box("sessionMeta",el("span","",section==="brief"?"Codex · "+(active.parent?"子 Agent":"主对话"):"Codex · "+scopeLabel),
-      section==="brief"&&active.created?el("span","","开始于 "+date(active.created)):latest?el("span","",["最近工具",latest.name,latest.failed?"明确失败":"",latest.time?date(latest.time):"L"+latest.line].filter(Boolean).join(" · ")):null);
+    const scopeLabel=section==="agents"||section==="skills"&&inclusive?uiText("含委派"):uiText("仅本对话");
+    const sessionMeta=box("sessionMeta",el("span","",section==="brief"?"Codex · "+(active.parent?uiText("子 Agent"):uiText("主对话")):"Codex · "+scopeLabel),
+      section==="brief"&&active.created?el("span","",uiText("开始于 ")+date(active.created)):latest?el("span","",[uiText("最近工具"),latest.name,latest.failed?uiText("明确失败"):"",latest.time?date(latest.time):"L"+latest.line].filter(Boolean).join(" · ")):null);
     const rate=rateLine();
     if(rate)sessionMeta.append(rate);
     content.append(sessionHeading(active),sessionMeta);
     if(active.parent&&byId.has(active.parent)){
       const parent=byId.get(active.parent);
-      content.append(link("上级对话 · "+parent.name,parentLink(parent)+"&section="+section,"pParent"));
+      content.append(link(uiText("上级对话 · ")+parent.name,parentLink(parent)+"&section="+section,"pParent"));
     }
-    const tabs=[["brief","会话摘要"],["events","事件轨迹"],["context","上下文复盘"],["skills","会话能力"],["agents","子 Agent"]];
+    const tabs=[["brief",uiText("会话摘要")],["events",uiText("事件轨迹")],["context",uiText("上下文复盘")],["skills",uiText("会话能力")],["agents",uiText("子 Agent")]];
     tabs.push(...extras.map(t=>["board-"+t.id,t.title]));
     const nav=el("nav","sessionNav",tabs.map(([key,label])=>{
       const a=link(label,sessionUrl(key));
@@ -551,7 +552,7 @@ export async function projectHome(ui) {
       if(key===section) a.setAttribute("aria-current","page");
       return a;
     }));
-    nav.setAttribute("aria-label","对话深度反射");
+    nav.setAttribute("aria-label",uiText("对话深度反射"));
     const picker=boardPicker(ui,project,active,sessionUrl,section);
     nav.append(picker.add);
     content.append(nav,picker.menu);
@@ -563,24 +564,24 @@ export async function projectHome(ui) {
     if(section==="events") content.append(eventPanel(ui,active));
     if(section==="skills") {
       if(kids(active).length) content.append(box("scopePicker",...[false,true].map(flag=>{
-        const a=link(flag?"含委派":"仅本对话",sessionUrl("skills",flag));
+        const a=link(flag?uiText("含委派"):uiText("仅本对话"),sessionUrl("skills",flag));
         if(inclusive===flag) a.setAttribute("aria-current","page");
         return a;
       })));
       review(scope);
     }
     if(section==="agents") {
-      content.append(el("h2","",kids(active).length+" 个直接子 Agent"),
-        note("全部下级中有 "+scope.filter(s=>s!==active&&s.outside).length+" 个跨目录委派。"),...kids(active).map(branch));
+      content.append(el("h2","",kids(active).length+uiText(" 个直接子 Agent")),
+        note(uiText("全部下级中有 ")+scope.filter(s=>s!==active&&s.outside).length+uiText(" 个跨目录委派。")),...kids(active).map(branch));
     }
     const switcher=el("select","",top.map(t=>{
       const option=new Option(t.name,t.id);
       option.disabled=t===active;
       return option;
     }));
-    switcher.prepend(new Option("切换主对话",""));
+    switcher.prepend(new Option(uiText("切换主对话"),""));
     switcher.value="";
-    switcher.setAttribute("aria-label","切换主对话");
+    switcher.setAttribute("aria-label",uiText("切换主对话"));
     switcher.onchange=()=>{
       if(switcher.value)navigate(parentLink(byId.get(switcher.value))+"&section="+section);
     };
@@ -605,7 +606,7 @@ export async function projectHome(ui) {
     atlas({...ui,link,url,views:boardViews()},content,data,q,false);
   } else if(playback){
     if(events)content.append(atlasViews());
-    const views=events?timelineViews():link("返回工单证据",url("work")+"&task="+encodeURIComponent(q.get("task")||""),"textLink");
+    const views=events?timelineViews():link(uiText("返回工单证据"),url("work")+"&task="+encodeURIComponent(q.get("task")||""),"textLink");
     content.append(replay({...ui,link,views},events?dataset("workstations",frames.workstations,meta):null,data,q,url));
   } else if(panel==="distribution"){
     const mode=q.get("life")==="1"?"life":"branches";
@@ -614,8 +615,8 @@ export async function projectHome(ui) {
     else content.append((mode==="life"?lifecycle:distribution)({...ui,link},top,kids,parentLink,q,frames));
   } else if(panel==="atlas"){
     host.classList.add("hasAtlas");
-    const tree=()=>box("atlasTree",el("h2","",top.length+" 条对话 · "+(data.sessions.length-top.length)+" 个子 Agent"),
-      note("同级按子会话创建时间排列，缺少时间时按最近更新。含 "+data.sessions.filter(s=>s.outside).length+" 个跨目录子 Agent。点击名称查看单独复盘。"),...top.map(branch));
+    const tree=()=>box("atlasTree",el("h2","",top.length+uiText(" 条对话 · ")+uiCount(data.sessions.length-top.length," 个子 Agent","subagent")),
+      note(uiText("同级按子会话创建时间排列，缺少时间时按最近更新。含 ")+data.sessions.filter(s=>s.outside).length+uiText(" 个跨目录子 Agent。点击名称查看单独复盘。")),...top.map(branch));
     const waiting=frames.wait_intervals?transform(dataset("wait_intervals",frames.wait_intervals,meta),{name:"project_waits",method:"waits"}):null;
     atlas({...ui,link,url,tree,views:atlasViews(),timelineViews:timelineViews(),waiting},content,data,q,false);
   } else if(panel==="brief") summary(data.sessions);
@@ -623,7 +624,7 @@ export async function projectHome(ui) {
     host.classList.add("hasAtlas","hasOverview");
     const coverage=box("capabilityCoverage");
     const {skills,tools}=reviewData(data.sessions);
-    const extra=el("details","cvMore",el("summary","","项目统计 · Skill 共同读取与工具用量"));
+    const extra=el("details","cvMore",el("summary","",uiText("项目统计 · Skill 共同读取与工具用量")));
     extra.dataset.key="project-stats";
     if(frames.skill_pairs.rows.length)extra.append(skillPairs({...ui,link},frames.skill_pairs,skills,parentLink));
     if(tools.size)extra.append(toolProfile(ui,tools));
@@ -634,18 +635,18 @@ export async function projectHome(ui) {
   }
   else {
     if(top.length)content.append(sessionBrowser({...ui,link,parentLink,time,urls},data,top,kids,q));
-    else content.append(note(includeArchived?"此项目暂无对话。":"暂无未归档对话，可勾选「显示已归档对话」查看历史。"));
+    else content.append(note(includeArchived?uiText("此项目暂无对话。"):uiText("暂无未归档对话，可勾选「显示已归档对话」查看历史。")));
   }
   function atlasViews(){
     const mode=["time","flow","events"].includes(chart)?"time":chart||"map";
-    const views=viewSwitch("图谱视图",mode,[["map","关系图","&mode=map"],["tree","委派树","&mode=tree"],["time","时间线","&mode=time"]]);
+    const views=viewSwitch(uiText("图谱视图"),mode,[["map",uiText("关系图"),"&mode=map"],["tree",uiText("委派树"),"&mode=tree"],["time",uiText("时间线"),"&mode=time"]]);
     views.classList.add("aModes");
     return views;
   }
   function timelineViews(){
     const views=el("nav","timelineViews");
-    views.setAttribute("aria-label","时间线内容");
-    for(const [key,name] of [["time","活动与等待"],["events","创建与委派"],["flow","最近工单写入"]]){
+    views.setAttribute("aria-label",uiText("时间线内容"));
+    for(const [key,name] of [["time",uiText("活动与等待")],["events",uiText("创建与委派")],["flow",uiText("最近工单写入")]]){
       const a=link(name,url("atlas")+"&mode="+key);
       if(chart===key)a.setAttribute("aria-current","page");
       views.append(a);
@@ -653,8 +654,8 @@ export async function projectHome(ui) {
     return views;
   }
   function boardViews(){
-    return viewSwitch("分布视图",embedded?chart:trend?"trend":q.get("life")==="1"?"life":"branches",
-      [["branches","委派与模型","&rank=count"],["life","会话生命周期","&life=1"],["trend","新建趋势","&trend=1"],["diff","时段对比","&mode=diff"]]);
+    return viewSwitch(uiText("分布视图"),embedded?chart:trend?"trend":q.get("life")==="1"?"life":"branches",
+      [["branches",uiText("委派与模型"),"&rank=count"],["life",uiText("会话生命周期"),"&life=1"],["trend",uiText("新建趋势"),"&trend=1"],["diff",uiText("时段对比"),"&mode=diff"]]);
   }
   function viewSwitch(label,current,options){
     const views=el("nav","distViews");

@@ -1,3 +1,4 @@
+import {uiText} from "./locale.js";
 import {queryDataset} from "./dataset-client.js";
 
 // Keep project metadata and per-session evidence on the same read. Reattach
@@ -11,10 +12,10 @@ export async function queryProject(params, signal) {
   if(include.length)options.set("include",include.join(","));
   const result=await queryDataset("projects",options,signal);
   const {frames,data}=result;
-  if(options.get("project")&&options.get("project")!==data.project)throw Error("返回了其他项目的记录");
+  if(options.get("project")&&options.get("project")!==data.project)throw Error(uiText("返回了其他项目的记录"));
   for(const frame of Object.values(frames||{})){
     if(frame.coverage?.project!==data.project||frame.rows.some(row=>row.project!==data.project)){
-      throw Error("返回了其他项目的记录");
+      throw Error(uiText("返回了其他项目的记录"));
     }
   }
   if(!frames)return result;
@@ -24,7 +25,7 @@ export async function queryProject(params, signal) {
   if(frames.session_directory){
     const directory=frames.session_directory.rows;
     if(directory.length!==byId.size||new Set(directory.map(r=>r.session)).size!==directory.length||
-        directory.some(r=>!byId.has(r.session)))throw Error("会话目录与项目快照不一致");
+        directory.some(r=>!byId.has(r.session)))throw Error(uiText("会话目录与项目快照不一致"));
     data.sessions=directory.map(({session,name,model,parent,created,updated,archived,tokens,log_bytes,text_chars,text_partial})=>{
       const item=byId.get(session);
       return Object.assign(item,{name,model,parent,created,updated,archived,tokens,log_bytes,text_chars,text_partial});
@@ -48,7 +49,7 @@ export async function queryProject(params, signal) {
     const active=byId.get(session);
     const trace=frames.session_timeline, context=frames.session_context;
     if(!active||[trace,context].some(f=>f.coverage.session!==session||f.rows.some(r=>r.session!==session))){
-      throw Error("返回了其他会话的记录");
+      throw Error(uiText("返回了其他会话的记录"));
     }
     const skills=new Map();
     for(const mark of context.rows)if(mark.kind==="skill"){
