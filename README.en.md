@@ -1,6 +1,6 @@
 # Agent Reflect Kit · ARK v0.2.0
 
-[![Bilibili](assets/readme/bilibili-en.svg)](https://space.bilibili.com/2869626) [![GitHub](assets/readme/github.svg)](https://github.com/ReefRuan) [![Community](assets/readme/qq-group-en.svg)](https://qm.qq.com/q/TpFfZHWfw4)　⭐ Star ARK on GitHub
+[![Bilibili](assets/readme/bilibili-en.svg)](https://www.bilibili.com/video/BV1f4UizgE6X) [![GitHub](assets/readme/github.svg)](https://github.com/ReefRuan) [![Community](assets/readme/qq-group-en.svg)](https://qm.qq.com/q/TpFfZHWfw4)　⭐ Star ARK on GitHub
 
 [简体中文](README.md) · **English**
 
